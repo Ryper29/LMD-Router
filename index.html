@@ -92,8 +92,13 @@ button, input, select, textarea { font: inherit; font-size: max(1rem, 1em); colo
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 .seg .btn[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
 [tabindex="-1"]:focus { outline: none; }
-.btn:hover:not(:disabled) { filter: brightness(1.08); }
+.btn-navy:hover:not(:disabled) { background: #162e57; }
+.btn-orange:hover:not(:disabled) { background: #9a3412; }
+.btn-danger:hover:not(:disabled) { background: #991b1b; }
+.btn-ghost:hover:not(:disabled) { background: #f8fafc; border-color: #94a3b8; }
+.btn-danger-outline:hover:not(:disabled) { background: #fef2f2; border-color: #ef4444; }
 .topbar .btn-ghost { border-color: #475569; background: transparent; color: #fff; }
+.topbar .btn-ghost:hover:not(:disabled) { background: rgba(255,255,255,.12); border-color: #94a3b8; }
 .ico { display: block; flex: none; pointer-events: none; }
 .icon-btn {
   display: inline-flex; align-items: center; justify-content: center;
@@ -180,7 +185,7 @@ progress::-moz-progress-bar { background: var(--orange); border-radius: 99px; }
   cursor: pointer; border-radius: 8px;
 }
 .hit .big { font-size: 1.125rem; }
-.note-box { border: 1px solid #fde1b4; background: #fffbeb; border-radius: 12px; padding: .5rem .7rem; font-size: .9375rem; }
+.note-box { border: 1px solid var(--line); border-left: 3px solid #b45309; background: #fff; border-radius: 12px; padding: .55rem .75rem; font-size: .9375rem; }
 .info-box { border: 1px solid var(--line); background: #f8fafc; border-radius: 12px; padding: .5rem .7rem; }
 .hint { font-size: .8125rem; color: var(--muted); }
 .logo { width: 76px; height: 76px; margin-inline: auto; border-radius: 22px; background: var(--navy); display: grid; place-items: center; }
@@ -204,7 +209,6 @@ progress::-moz-progress-bar { background: var(--orange); border-radius: 99px; }
   aspect-ratio: 4 / 3; border-radius: 12px; background: #1e293b; color: #fff; display: grid; place-content: center;
   text-align: center; gap: .3rem; padding: .8rem;
 }
-.cam .tag { justify-self: center; background: #ea580c; color: #fff; font-weight: 800; border-radius: 10px; padding: .45rem .7rem; }
 .cam .stamp { font-size: .8125rem; color: #cbd5e1; }
 .gps { background: var(--navy); color: #fff; border-radius: 16px; padding: .9rem; display: grid; gap: .4rem; }
 .gps .t-ok { color: #86efac; } .gps .t-warn { color: #fcd34d; } .gps .t-bad { color: #fca5a5; }
@@ -1003,7 +1007,7 @@ function renderHome() {
   const hist = recentItems().slice(0, 3).map((r) => '<div class="row between"><div><b>' + esc(r.place) + '</b><p class="muted sm">' + esc(r.id) + ' - ' + esc(r.text) + '</p></div><span class="muted sm">' + esc(r.time) + '</span></div>').join('<hr>');
   $('#home-body').innerHTML =
     '<section class="card" aria-labelledby="hi"><div class="row between"><div><h3 class="big" id="hi">Halo, Budi!</h3><p class="muted sm">ID: KUR-09B | Armada: VAN-B-8910</p></div>'
-    + '<div class="right"><p class="' + (S.online ? 'ok' : 'warn') + '">' + (S.online ? 'Online - Bertugas' : 'Luring - Bertugas') + '</p><p class="muted sm">Jam ' + hm() + ' WIB</p></div></div><hr><p>Target hari ini 100% selesai tepat waktu.</p></section>'
+    + '<div class="right"><p class="' + (S.online ? 'ok' : 'warn') + '">' + (S.online ? 'Online - Bertugas' : 'Luring - Bertugas') + '</p><p class="muted sm">Jam <span id="home-clock">' + hm() + '</span> WIB</p></div></div><hr><p>Target hari ini 100% selesai tepat waktu.</p></section>'
     + '<section class="card accent-amber" aria-labelledby="off-t"><div class="row between"><b class="amber" id="off-t">Status Mode Luring (Offline Sync)</b><b class="amber">' + S.queue.length + ' Antrean</b></div>'
     + '<p class="muted">Jika sinyal hilang, foto POD dan GPS tetap tersimpan lokal dan tersinkron otomatis saat koneksi pulih.' + (S.online ? '' : ' Saat ini perangkat luring.') + '</p></section>'
     + '<section class="card" aria-labelledby="pg-t"><div class="row between"><b id="pg-t">Progress Hari Ini</b><b class="orange">Zona Utara #2</b></div>'
@@ -1069,8 +1073,8 @@ function renderPodDyn() {
   $('#pod-gps').innerHTML = '<div class="row between" style="align-items:center"><b class="' + g.tone + '" style="font-size:1.125rem">' + esc(g.label) + '</b><span class="sm">' + esc(g.status) + '</span></div>'
     + '<p class="sm">' + esc(g.detail) + '</p><div class="coords"><span>Lat/Long</span><span>' + esc(g.coords) + '</span></div>';
   $('#pod-cam').innerHTML = S.photo
-    ? '<span class="tag">CAM</span><b>Foto Resi dan Penerima Tersimpan</b><span class="sm">Tampak nomor rumah, resi paket, dan penerima</span><span class="stamp">Waktu: ' + esc(S.photo) + ' WIB | GPS: ' + esc(g.coords) + '</span>'
-    : '<span class="tag">CAM</span><b>Belum ada foto</b><span class="sm">Foto wajib diambil langsung dari kamera (tanpa galeri)</span>';
+    ? '<svg class="ico" width="32" height="32" aria-hidden="true" style="justify-self:center;color:#86efac"><use href="#ico-cam"></use></svg><b>Foto Resi dan Penerima Tersimpan</b><span class="sm">Tampak nomor rumah, resi paket, dan penerima</span><span class="stamp">Waktu: ' + esc(S.photo) + ' WIB | GPS: ' + esc(g.coords) + '</span>'
+    : '<svg class="ico" width="32" height="32" aria-hidden="true" style="justify-self:center;color:#cbd5e1"><use href="#ico-cam"></use></svg><b>Belum ada foto</b><span class="sm">Foto wajib diambil langsung dari kamera (tanpa galeri)</span>';
   $('#pod-retake').disabled = !S.photo;
   const hold = g.hold;
   let fb;
@@ -1268,7 +1272,7 @@ function applyServer(a) {
 function commit(a) {
   applyCourier(a);
   if (S.online) applyServer(a);
-  else { S.queue.push(a); cur().queued = true; }
+  else { S.queue.push(a); const target = S.pkgs.find((x) => x.id === a.id); if (target) target.queued = true; }
   const n = pending();
   S.currentId = n ? n.id : S.currentId;
 }
@@ -1361,7 +1365,7 @@ document.addEventListener('click', (e) => {
     $('#map-body').innerHTML = mapSvg(p.addr) + '<p class="muted sm" style="margin-top:.4rem">Stop #' + pad(p.stop) + ' - ' + esc(p.addr) + ' (' + esc(p.dist) + ')</p>';
   }
   const scanBtn = e.target.closest('button[commandfor="dlg-scan"][command="show-modal"]');
-  if (scanBtn) { const f = $('#scan-resi'); f.value = ''; dirty.delete(f); f.classList.remove('user-invalid-fallback'); }
+  if (scanBtn) { const f = $('#scan-resi'); f.value = ''; dirty.delete(f); f.classList.remove('user-invalid-fallback'); f.setAttribute('aria-invalid', 'false'); linkError(f, false); }
   if (!HAS_INVOKER) {
     const b = e.target.closest('button[command][commandfor]');
     if (b) {
@@ -1440,6 +1444,7 @@ loginForm.addEventListener('submit', (e) => {
 $('#pod-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const p = cur();
+  if (p.status !== 'DALAM_PENGIRIMAN' || p.verify) return;
   const g = GPS[S.gps];
   const receiver = $('#pod-name').value.trim() + ' (' + $('#pod-form input[name="recv"]:checked').value + ')';
   commit({ type: 'pod', id: p.id, gps: S.gps, receiver, time: hms() });
@@ -1454,6 +1459,7 @@ $('#pod-form').addEventListener('submit', (e) => {
 $('#fail-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const p = cur();
+  if (p.status !== 'DALAM_PENGIRIMAN' || p.verify) return;
   const reason = $('#fail-form input[name="reason"]:checked').value;
   commit({ type: 'fail', id: p.id, reason, time: hms() });
   go('home', true);
@@ -1534,6 +1540,7 @@ function resetDemo() {
   pendingToasts.length = 0;
   clearValidation(loginForm);
   syncPwToggle(false);
+  clearValidation(intake);
   $('#login-error').hidden = true;
   $('#mf-q').value = '';
   $('#intake-result').hidden = true;
@@ -1554,7 +1561,7 @@ go('login', false);
   if (h === 'admin') setMode('admin');
   else if (['home', 'manifest', 'detail', 'pod', 'fail', 'profile'].includes(h)) { S.loggedIn = true; showScreen(h, false); }
 }
-setInterval(() => { if (S.mode === 'mobile' && S.screen === 'home') renderHome(); }, 30000);
+setInterval(() => { const el = $('#home-clock'); if (el && S.mode === 'mobile' && S.screen === 'home') el.textContent = hm(); }, 30000);
 })();
 </script>
 </body>
