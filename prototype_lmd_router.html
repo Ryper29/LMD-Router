@@ -1,0 +1,1508 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipe LMD-Router v1.1 - Kelompok 9B</title>
+<style>
+:root {
+  --navy: #0d1f3c;
+  --orange: #c2410c;
+  --green: #15803d;
+  --red: #b91c1c;
+  --amber: #92400e;
+  --bg: #f4f7fb;
+  --card: #ffffff;
+  --line: #e2e8f0;
+  --ink: #0f172a;
+  --muted: #475569;
+  --field: #64748b;
+  --focus: #0b57d0;
+  color-scheme: light;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+body {
+  margin: 0;
+  overflow-x: clip;
+  background: #e8edf4;
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+h1, h2, h3, p, ul, ol { margin: 0; }
+ul, ol { padding-inline-start: 1.25rem; }
+button, input, select, textarea { font: inherit; font-size: max(1rem, 1em); color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important; clip-path: inset(50%) !important; overflow: hidden !important;
+  width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important;
+  border: 0 !important; white-space: nowrap !important;
+}
+
+/* ---------- Kerangka demo ---------- */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
+  padding: .75rem 1rem; background: var(--navy); color: #fff;
+}
+.topbar h1 { font-size: 1.125rem; }
+.topbar p { font-size: .875rem; color: #cbd5e1; }
+.shell {
+  display: grid; grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+  gap: 1.25rem; padding: 1rem; align-items: start;
+}
+.shell.no-panel { grid-template-columns: minmax(0, 1fr); }
+.demo {
+  background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+  padding: 1rem; display: grid; gap: 1rem; position: sticky; top: 1rem;
+  max-height: calc(100dvh - 2rem); overflow: auto;
+}
+.demo h2 { font-size: .9375rem; margin-bottom: .4rem; }
+.demo fieldset { border: 1px solid var(--line); border-radius: 12px; padding: .5rem .75rem .75rem; margin: 0; min-width: 0; }
+.demo legend { font-weight: 700; font-size: .875rem; padding-inline: .25rem; }
+.demo ol { display: grid; gap: .25rem; font-size: .9375rem; color: var(--muted); }
+.seg { display: grid; gap: .4rem; }
+.navlist { display: grid; gap: .3rem; }
+.navbtn {
+  display: flex; align-items: center; min-height: 44px; padding: .4rem .75rem; text-align: left;
+  background: #fff; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; font-weight: 600;
+}
+.navbtn[aria-current="page"] { border-color: var(--navy); box-shadow: inset 3px 0 0 var(--orange); background: #f8fafc; }
+.opt-inline { display: flex; align-items: center; gap: .6rem; min-height: 44px; }
+.opt-inline input { width: 1.25rem; height: 1.25rem; accent-color: var(--orange); }
+.stage { min-width: 0; }
+
+/* ---------- Tombol ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
+  min-height: 48px; padding: .5rem 1rem; border-radius: 12px; border: 1.5px solid transparent;
+  font-weight: 700; line-height: 1.2; text-align: center; cursor: pointer;
+}
+.btn.sm { min-height: 40px; padding: .35rem .8rem; font-size: .9375rem; }
+.btn.block { width: 100%; }
+.btn-navy { background: var(--navy); color: #fff; }
+.btn-orange { background: var(--orange); color: #fff; }
+.btn-ghost { background: #fff; border-color: #cbd5e1; color: var(--navy); }
+.btn-danger { background: var(--red); color: #fff; }
+.btn-danger-outline { background: #fff; border-color: #fca5a5; color: var(--red); }
+.btn-link { background: none; border: 0; padding: .5rem 0; min-height: 44px; color: var(--orange); font-weight: 700; text-decoration: underline; cursor: pointer; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.seg .btn[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+[tabindex="-1"]:focus { outline: none; }
+.btn:hover:not(:disabled) { filter: brightness(1.08); }
+.topbar .btn-ghost { border-color: #475569; background: transparent; color: #fff; }
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border-radius: 50%; border: 2px solid #cbd5e1; background: #fff;
+  font-weight: 800; color: var(--navy); cursor: pointer;
+}
+.avatar {
+  display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px;
+  border-radius: 50%; background: var(--navy); color: #fff; font-weight: 800; border: 0; cursor: pointer;
+}
+
+/* ---------- Bingkai ponsel ---------- */
+.phone {
+  width: min(100%, 412px); height: min(860px, calc(100dvh - 5.5rem)); margin-inline: auto;
+  background: var(--bg); border: 1px solid #cbd5e1; border-radius: 28px; overflow: hidden;
+  box-shadow: 0 12px 40px rgba(15, 23, 42, .14); display: grid; grid-template-rows: minmax(0, 1fr);
+}
+.scr { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; height: 100%; }
+.scr-body { overflow: auto; overscroll-behavior: contain; padding: .9rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; align-content: start; }
+.scr-body > *, .card, .field, .row > * { min-width: 0; }
+.appbar {
+  display: flex; align-items: center; gap: .6rem; padding: .65rem .9rem;
+  background: #fff; border-bottom: 1px solid var(--line);
+}
+.appbar h2 { font-size: 1.125rem; line-height: 1.2; }
+.appbar .sub { font-size: .8125rem; font-weight: 700; color: #b34100; }
+.appbar .titles { flex: 1; min-width: 0; }
+.back { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.foot { background: #fff; border-top: 1px solid var(--line); padding: .6rem .9rem; display: grid; gap: .5rem; }
+.foot.two { grid-template-columns: 1fr 1fr; }
+.botnav { display: grid; grid-template-columns: repeat(3, 1fr); background: #fff; border-top: 1px solid var(--line); }
+.botnav button {
+  min-height: 56px; border: 0; background: none; font-weight: 700; color: var(--muted); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.botnav button[aria-current="page"] { color: var(--orange); box-shadow: inset 0 3px 0 var(--orange); }
+
+/* ---------- Komponen ---------- */
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: .9rem; display: grid; gap: .55rem; }
+.card.compact { padding: .7rem .9rem; gap: .2rem; }
+.accent-orange { border-left: 3px solid var(--orange); }
+.accent-amber { border-left: 3px solid #b45309; }
+.accent-green { border-left: 3px solid var(--green); }
+.accent-red { border-left: 3px solid var(--red); }
+.dark { background: var(--navy); color: #fff; border-color: var(--navy); }
+.row { display: flex; align-items: center; gap: .6rem; }
+.row.between { justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: .4rem; }
+search.row > .input, .row > .input { flex: 1; width: auto; min-width: 0; }
+.row.gap { gap: .5rem; }
+.right { text-align: right; }
+.center { text-align: center; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.muted { color: var(--muted); }
+.sm { font-size: .875rem; }
+.b { font-weight: 700; }
+.big { font-size: 1.375rem; font-weight: 800; line-height: 1.2; }
+.ok { color: var(--green); font-weight: 700; }
+.bad { color: var(--red); font-weight: 700; }
+.warn, .amber { color: var(--amber); font-weight: 700; }
+.orange { color: var(--orange); font-weight: 700; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 0; width: 100%; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.stat { border: 1px solid var(--line); border-radius: 12px; padding: .5rem; text-align: center; display: grid; }
+.stat b { font-size: 1.25rem; }
+progress { appearance: none; width: 100%; height: 10px; border: 0; border-radius: 99px; background: #e2e8f0; overflow: hidden; }
+progress::-webkit-progress-bar { background: #e2e8f0; border-radius: 99px; }
+progress::-webkit-progress-value { background: var(--orange); border-radius: 99px; }
+progress::-moz-progress-bar { background: var(--orange); border-radius: 99px; }
+.hit {
+  display: grid; gap: .15rem; text-align: left; width: 100%; padding: 0; border: 0; background: none;
+  cursor: pointer; border-radius: 8px;
+}
+.hit .big { font-size: 1.125rem; }
+.note-box { border: 1px solid #fde1b4; background: #fffbeb; border-radius: 12px; padding: .5rem .7rem; font-size: .9375rem; }
+.info-box { border: 1px solid var(--line); background: #f8fafc; border-radius: 12px; padding: .5rem .7rem; }
+.hint { font-size: .8125rem; color: var(--muted); }
+.logo { width: 76px; height: 76px; margin-inline: auto; border-radius: 22px; background: var(--navy); display: grid; place-items: center; }
+.login-top { text-align: center; padding: .6rem; font-size: .875rem; font-weight: 700; }
+.login-body { align-content: center; }
+.login-foot { text-align: center; padding: .6rem .9rem .9rem; font-size: .8125rem; color: var(--muted); }
+.alert-card { border: 1px solid #fecaca; border-left: 3px solid var(--red); background: #fff; border-radius: 12px; padding: .7rem .9rem; display: grid; gap: .2rem; }
+.alert-card b { color: var(--red); }
+.divider { display: flex; align-items: center; gap: .6rem; color: var(--muted); font-size: .875rem; }
+.divider::before, .divider::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: .4rem; }
+.tabs button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px;
+  border: 1.5px solid #cbd5e1; border-radius: 12px; background: #fff; font-size: .8125rem; font-weight: 700; cursor: pointer; padding: .25rem;
+}
+.tabs button b { font-size: 1rem; }
+.tabs button[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+.tabs button.t-fail { color: var(--red); border-color: #fca5a5; }
+.tabs button.t-fail[aria-pressed="true"] { color: #fff; border-color: var(--navy); }
+.cam {
+  aspect-ratio: 4 / 3; border-radius: 12px; background: #1e293b; color: #fff; display: grid; place-content: center;
+  text-align: center; gap: .3rem; padding: .8rem;
+}
+.cam .tag { justify-self: center; background: #ea580c; color: #fff; font-weight: 800; border-radius: 10px; padding: .45rem .7rem; }
+.cam .stamp { font-size: .8125rem; color: #cbd5e1; }
+.gps { background: var(--navy); color: #fff; border-radius: 16px; padding: .9rem; display: grid; gap: .4rem; }
+.gps .t-ok { color: #86efac; } .gps .t-warn { color: #fcd34d; } .gps .t-bad { color: #fca5a5; }
+.gps .coords { display: flex; justify-content: space-between; font-size: .8125rem; color: #cbd5e1; border-top: 1px solid #334155; padding-top: .4rem; }
+.map { width: 100%; height: auto; display: block; border-radius: 12px; }
+.sign-btn {
+  width: 100%; min-height: 56px; border: 1.5px dashed #94a3b8; border-radius: 12px; background: #f8fafc;
+  color: var(--muted); cursor: pointer; padding: .5rem .8rem;
+}
+
+/* ---------- Form ---------- */
+.form { display: grid; gap: .9rem; }
+.field { display: grid; gap: .25rem; }
+fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
+.field label, .field legend { font-weight: 700; font-size: .9375rem; padding: 0; }
+.input {
+  width: 100%; min-height: 48px; padding: .6rem .8rem; border: 1.5px solid var(--field);
+  border-radius: 12px; background: #fff;
+}
+textarea.input { min-height: 88px; resize: vertical; }
+.pw { position: relative; }
+.pw .input { padding-inline-end: 6.2rem; }
+.pw button { position: absolute; inset-block: 4px; inset-inline-end: 4px; min-width: 5.4rem; border: 0; border-radius: 8px; background: #eef2f7; font-weight: 700; cursor: pointer; }
+.err { display: none; color: var(--red); font-size: .875rem; font-weight: 600; }
+:is(input, select, textarea):is(:user-invalid, .user-invalid-fallback) { border-color: var(--red); background: #fef2f2; }
+:is(input, select, textarea):is(:user-invalid, .user-invalid-fallback) + .err { display: block; }
+.pw:has(:is(:user-invalid, .user-invalid-fallback)) + .err { display: block; }
+:is(input, select, textarea):is(:user-valid, .user-valid-fallback):not(:placeholder-shown) { border-color: var(--green); }
+.group-invalid > .group-err, .group-invalid .group-err { display: block; }
+.input.cred-error { border-color: var(--red); background: #fef2f2; }
+.opt {
+  display: flex; align-items: center; justify-content: space-between; gap: .8rem; min-height: 64px;
+  padding: .7rem .9rem; border: 1.5px solid var(--line); border-radius: 14px; background: #fff; cursor: pointer;
+}
+.opt small { display: block; color: var(--muted); font-size: .875rem; font-weight: 400; }
+.opt input { width: 1.4rem; height: 1.4rem; accent-color: var(--orange); flex: none; }
+.opt:has(input:checked) { border-color: var(--navy); box-shadow: 0 0 0 1px var(--navy); }
+.opt:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.opts { display: grid; gap: .5rem; }
+.chips { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.chip {
+  display: flex; align-items: center; justify-content: center; min-height: 48px; padding: .4rem;
+  border: 1.5px solid #cbd5e1; border-radius: 12px; background: #fff; text-align: center; font-weight: 700; cursor: pointer;
+}
+.chip:has(input:checked) { background: var(--navy); border-color: var(--navy); color: #fff; }
+.chip:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.check { display: flex; align-items: flex-start; gap: .6rem; min-height: 44px; }
+.check input { width: 1.4rem; height: 1.4rem; accent-color: var(--navy); flex: none; margin-top: .1rem; }
+
+/* ---------- Dialog ---------- */
+dialog {
+  border: 1px solid var(--line); border-radius: 16px; padding: 0; width: min(92vw, 440px);
+  max-height: min(88dvh, 680px); color: var(--ink); background: #fff;
+}
+dialog:modal { overscroll-behavior: contain; }
+dialog::backdrop { background: rgba(15, 23, 42, .55); overflow: hidden; overscroll-behavior: contain; }
+.dlg-in { padding: 1.1rem; display: grid; gap: .8rem; }
+dialog h1 { font-size: 1.2rem; }
+dialog .row.gap > * { flex: 1; }
+#sign-canvas { width: 100%; height: auto; border: 1.5px solid var(--field); border-radius: 12px; background: #fff; touch-action: none; }
+
+/* ---------- Toast ---------- */
+#toasts { position: fixed; inset: 0; pointer-events: none; z-index: 30; }
+.toast {
+  position: fixed; inset: calc(4.5rem + var(--i, 0) * 5.4rem) 1rem auto auto; margin: 0;
+  width: min(calc(100vw - 2rem), 360px); padding: .75rem .9rem; pointer-events: auto;
+  border: 1px solid var(--line); border-left: 4px solid var(--navy); border-radius: 12px;
+  background: #fff; color: var(--ink); box-shadow: 0 8px 24px rgba(15, 23, 42, .22);
+  display: flex; gap: .7rem; align-items: flex-start;
+  opacity: 0; translate: 0 -12px;
+  transition: opacity .2s ease, translate .2s ease, display .2s, overlay .2s;
+  transition-behavior: allow-discrete;
+}
+.toast:popover-open { opacity: 1; translate: 0 0; }
+@starting-style { .toast:popover-open { opacity: 0; translate: 0 -12px; } }
+@supports not selector(:popover-open) {
+  .toast { display: none; }
+  .toast.is-open { display: flex; opacity: 1; translate: 0 0; }
+}
+.toast.ok-tone { border-left-color: var(--green); }
+.toast.bad-tone { border-left-color: var(--red); }
+.toast p { flex: 1; font-size: .9375rem; }
+.toast-x { min-height: 36px; padding: .2rem .6rem; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; font-weight: 700; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+
+/* ---------- Web Admin ---------- */
+.admin { display: grid; gap: 1rem; max-width: 1100px; margin-inline: auto; }
+.admin h2 { font-size: 1.25rem; }
+.admin h3 { font-size: 1.0625rem; }
+.admin .panel { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 1rem; display: grid; gap: .8rem; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .75rem; }
+.kpi { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: .9rem; display: grid; gap: .15rem; }
+.kpi b { font-size: 1.75rem; line-height: 1.1; }
+.kpi span { color: var(--muted); font-size: .9375rem; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1rem; align-items: start; }
+.cols.wide { grid-template-columns: repeat(auto-fit, minmax(min(100%, 500px), 1fr)); }
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; min-width: 520px; font-size: .9375rem; }
+th, td { text-align: left; padding: .55rem .6rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th { font-weight: 700; color: var(--muted); font-size: .875rem; }
+.empty { color: var(--muted); font-size: .9375rem; padding: .4rem 0; }
+.log { display: grid; gap: .25rem; list-style: none; padding: 0; font-size: .9375rem; }
+.log li { padding: .3rem 0; border-bottom: 1px solid var(--line); }
+
+@media (max-width: 860px) {
+  .shell { grid-template-columns: minmax(0, 1fr); padding: .5rem; }
+  .demo { position: static; max-height: none; }
+  .phone { height: min(860px, calc(100dvh - 4.5rem)); }
+}
+@media (max-width: 480px) {
+  .shell { padding: 0; }
+  .topbar { padding: .6rem .75rem; }
+  .topbar h1 { font-size: 1rem; }
+  .phone { border-radius: 0; border-inline: 0; box-shadow: none; width: 100%; height: calc(100dvh - 3.75rem); }
+  .topbar p { display: none; }
+}
+</style>
+</head>
+<body>
+<noscript><p style="padding:1rem">Prototipe ini membutuhkan JavaScript aktif.</p></noscript>
+
+<header class="topbar">
+  <div>
+    <h1>Prototipe LMD-Router v1.1</h1>
+    <p>Kelompok 9B, Kelas B. Demo interaktif Mobile Kurir (CMP-02) dan Web Admin/Hub (CMP-01)</p>
+  </div>
+  <button type="button" id="panel-toggle" class="btn btn-ghost sm" aria-expanded="true" aria-controls="demo-panel">Sembunyikan panel demo</button>
+</header>
+
+<div class="shell" id="shell">
+  <aside class="demo" id="demo-panel" aria-label="Panel demo">
+    <section>
+      <h2>Tampilan</h2>
+      <div class="seg" role="group" aria-label="Pilih tampilan">
+        <button type="button" class="btn btn-ghost sm" data-action="mode" data-mode="mobile" aria-pressed="true">Mobile Kurir (CMP-02)</button>
+        <button type="button" class="btn btn-ghost sm" data-action="mode" data-mode="admin" aria-pressed="false">Web Admin / Hub (CMP-01)</button>
+      </div>
+    </section>
+    <section id="demo-screens">
+      <h2>Layar mobile</h2>
+      <div class="navlist">
+        <button type="button" class="navbtn" data-action="go" data-screen="login">1. Login Kurir</button>
+        <button type="button" class="navbtn" data-action="go" data-screen="home">2. Beranda Kurir</button>
+        <button type="button" class="navbtn" data-action="go" data-screen="manifest">3. Daftar Manifest</button>
+        <button type="button" class="navbtn" data-action="go" data-screen="detail">4. Detail Paket dan Navigasi</button>
+        <button type="button" class="navbtn" data-action="go" data-screen="pod">5. Konfirmasi Serah Terima (POD)</button>
+        <button type="button" class="navbtn" data-action="go" data-screen="fail">6. Pelaporan Gagal Kirim</button>
+        <button type="button" class="navbtn" data-action="go" data-screen="profile">Profil Kurir</button>
+      </div>
+    </section>
+    <section>
+      <h2>Simulator lapangan</h2>
+      <fieldset>
+        <legend>Koneksi</legend>
+        <label class="opt-inline"><input type="radio" name="sim-conn" value="online" checked> Online</label>
+        <label class="opt-inline"><input type="radio" name="sim-conn" value="offline"> Luring (offline)</label>
+      </fieldset>
+      <fieldset style="margin-top:.6rem">
+        <legend>Kondisi GPS saat POD</legend>
+        <label class="opt-inline"><input type="radio" name="sim-gps" value="valid" checked> Valid (jarak 100 m atau kurang)</label>
+        <label class="opt-inline"><input type="radio" name="sim-gps" value="akurasi"> Akurasi rendah (lebih dari 20 m)</label>
+        <label class="opt-inline"><input type="radio" name="sim-gps" value="anomali"> Anomali lokasi (lebih dari 100 m)</label>
+        <label class="opt-inline"><input type="radio" name="sim-gps" value="timeout"> Timeout (lebih dari 30 detik)</label>
+      </fieldset>
+      <p class="hint" style="margin-top:.5rem">Antrean luring: <b id="sim-queue">0</b> aksi</p>
+    </section>
+    <section>
+      <h2>Alur yang bisa dicoba</h2>
+      <ol>
+        <li>Login KUR-09B, PIN 123456.</li>
+        <li>Buka manifest, pilih Stop #01, tekan Selesaikan.</li>
+        <li>Ambil foto, isi penerima, centang COD, simpan.</li>
+        <li>Ubah GPS ke anomali, lalu cek antrean di Web Admin.</li>
+        <li>Coba gagal kirim pada Stop #02 (percobaan ke-3 menjadi RTS).</li>
+      </ol>
+    </section>
+    <button type="button" class="btn btn-ghost" data-action="reset">Reset demo</button>
+  </aside>
+
+  <main class="stage" id="stage">
+    <!-- ================= MOBILE ================= -->
+    <div class="phone" id="mobile-stage">
+
+      <!-- 1. LOGIN -->
+      <section class="scr" data-screen="login" aria-labelledby="login-title">
+        <div class="login-top" id="login-conn"></div>
+        <div class="scr-body login-body">
+          <div class="logo" aria-hidden="true">
+            <svg width="44" height="44" viewBox="0 0 44 44" fill="none"><circle cx="12" cy="10" r="4" fill="#fff"/><path d="M12 14c0 10 20 2 20 12" stroke="#f97316" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="30" r="5" fill="#f97316"/></svg>
+          </div>
+          <h2 id="login-title" class="big center" tabindex="-1">LMD-Router</h2>
+          <p class="center muted">Masuk untuk memulai shift pengiriman dan sinkronisasi rute harian.</p>
+          <form id="login-form" class="card form" aria-labelledby="login-title">
+            <div class="field">
+              <label for="in-id">ID Kurir</label>
+              <span id="in-id-hint" class="hint">Kode armada, contoh KR-8842</span>
+              <input class="input" id="in-id" name="id_kurir" required pattern="[A-Za-z]{2,4}-[A-Za-z0-9]{3,6}" value="KUR-09B" autocomplete="username" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-describedby="in-id-hint" data-error="in-id-err">
+              <div class="err" id="in-id-err">ID Kurir tidak valid. Gunakan format seperti KUR-09B.</div>
+            </div>
+            <div class="field">
+              <label for="in-pin">Password / PIN</label>
+              <span id="in-pin-hint" class="hint">Minimal 6 digit angka. PIN demo: 123456</span>
+              <div class="pw">
+                <input class="input" id="in-pin" name="pin" type="password" required minlength="6" maxlength="6" pattern="[0-9]{6}" value="123456" inputmode="numeric" autocomplete="current-password" enterkeyhint="done" aria-describedby="in-pin-hint" data-error="in-pin-err">
+                <button type="button" id="pw-toggle" aria-pressed="false" aria-controls="in-pin">Tampilkan</button>
+              </div>
+              <div class="err" id="in-pin-err">PIN tidak valid. Masukkan tepat 6 digit angka.</div>
+            </div>
+            <div class="alert-card" id="login-error" hidden>
+              <b>Gagal Masuk Shift</b>
+              <span>ID Kurir atau PIN tidak sesuai. Periksa kembali kode armada Anda atau tekan Bantuan Hub untuk reset sesi.</span>
+            </div>
+            <div class="row between" style="align-items:center">
+              <label class="check"><input type="checkbox" name="ingat" checked> <span>Ingat Perangkat</span></label>
+              <button type="button" class="btn-link" command="show-modal" commandfor="dlg-info" data-info="hub">Bantuan Hub?</button>
+            </div>
+            <button type="submit" class="btn btn-navy block">Masuk Shift &rarr;</button>
+            <div class="divider">Opsi Cepat</div>
+            <button type="button" class="btn btn-ghost block" data-action="nfc">Tap Kartu ID Armada (NFC)</button>
+          </form>
+        </div>
+        <div class="login-foot">Terenkripsi - Sesi 8 Jam/Shift - GPS Hub Aktif<br>Versi 1.1 - Last-Mile Delivery System</div>
+      </section>
+
+      <!-- 2. BERANDA -->
+      <section class="scr" data-screen="home" hidden aria-labelledby="home-title">
+        <header class="appbar">
+          <div class="titles"><h2 id="home-title" tabindex="-1">Beranda</h2></div>
+          <button type="button" class="avatar" data-action="go" data-screen="profile" aria-label="Profil Budi Santoso">BS</button>
+        </header>
+        <div class="scr-body" id="home-body"></div>
+        <div data-nav="home"></div>
+      </section>
+
+      <!-- 3. MANIFEST -->
+      <section class="scr" data-screen="manifest" hidden aria-labelledby="mf-title">
+        <header class="appbar">
+          <div class="titles"><h2 id="mf-title" tabindex="-1">Daftar Manifest</h2></div>
+          <button type="button" class="avatar" data-action="go" data-screen="profile" aria-label="Profil Budi Santoso">BS</button>
+        </header>
+        <div class="scr-body">
+          <div class="row between" style="align-items:flex-end">
+            <div><p class="big">Manifest Harian</p><p class="muted sm">Urutan Pengantaran Terdekat - 50 Stop</p></div>
+            <p class="ok sm">Rute Optimal Aktif</p>
+          </div>
+          <search class="row gap">
+            <label class="visually-hidden" for="mf-q">Cari resi, nama penerima, atau alamat</label>
+            <input class="input" id="mf-q" type="search" placeholder="Cari resi, nama penerima, atau alamat..." autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+            <button type="button" class="btn btn-navy" command="show-modal" commandfor="dlg-scan">Scan</button>
+          </search>
+          <section class="card dark" aria-label="Ringkasan rute">
+            <div class="row between"><b style="color:#fdba74">Rute Pengantaran Terdekat</b><span class="sm">Estimasi Tiba 14:30 WIB</span></div>
+            <div class="row between" style="align-items:center">
+              <div><p class="big">Hemat 4,8 km <span class="sm" style="font-weight:400">(~32 menit)</span></p><p class="sm" id="mf-remain"></p></div>
+              <button type="button" class="btn btn-orange sm" command="show-modal" commandfor="dlg-map">Peta</button>
+            </div>
+          </section>
+          <div class="tabs" id="mf-tabs" role="group" aria-label="Filter manifest"></div>
+          <div id="mf-list" style="display:grid;gap:.8rem"></div>
+        </div>
+        <div data-nav="manifest"></div>
+      </section>
+
+      <!-- 4. DETAIL -->
+      <section class="scr" data-screen="detail" hidden aria-labelledby="dt-title">
+        <header class="appbar">
+          <button type="button" class="back" data-action="go" data-screen="manifest" aria-label="Kembali ke manifest">&larr;</button>
+          <div class="titles"><h2 id="dt-title" tabindex="-1">Detail Paket</h2><p class="sub" id="dt-sub"></p></div>
+          <button type="button" class="avatar" data-action="go" data-screen="profile" aria-label="Profil Budi Santoso">BS</button>
+        </header>
+        <div class="scr-body" id="detail-body"></div>
+        <div class="foot two">
+          <button type="button" class="btn btn-danger-outline" id="dt-fail" data-action="open-fail">Gagal Kirim</button>
+          <button type="button" class="btn btn-orange" id="dt-done" data-action="open-pod">Selesaikan</button>
+        </div>
+      </section>
+
+      <!-- 5. POD -->
+      <section class="scr" data-screen="pod" hidden aria-labelledby="pod-title">
+        <header class="appbar">
+          <button type="button" class="back" data-action="go" data-screen="detail" aria-label="Kembali ke detail paket">&larr;</button>
+          <div class="titles"><h2 id="pod-title" tabindex="-1">Konfirmasi Serah Terima (POD)</h2><p class="sub">DALAM_PENGIRIMAN</p></div>
+          <button type="button" class="icon-btn" command="show-modal" commandfor="dlg-info" data-info="pod" aria-label="Bantuan: panduan konfirmasi POD">?</button>
+        </header>
+        <div class="scr-body">
+          <section class="card" id="pod-card" aria-label="Info paket"></section>
+          <section class="gps" id="pod-gps" aria-live="off"></section>
+          <section class="note-box" id="pod-gps-note"><b class="amber">Penanganan Kondisi GPS Tidak Ideal (SKPL-F-05-05 dan NF-ACC-04)</b><br>Bila sinyal GPS lebih dari 30 detik tidak tersedia atau jarak lebih dari 100 m (Anomali Lokasi), foto POD tetap disimpan untuk antrean Verifikasi Manual Supervisor.</section>
+          <form id="pod-form" class="form" aria-label="Form konfirmasi serah terima">
+            <section class="card grp" aria-labelledby="cam-title">
+              <div class="row between"><h3 id="cam-title" class="b">Bukti Serah Terima (Kamera Langsung)</h3><span class="hint">Rasio 4:3</span></div>
+              <div class="cam" id="pod-cam"></div>
+              <input type="text" id="pod-photo-flag" class="visually-hidden" required tabindex="-1" aria-label="Foto bukti wajib diambil" autocomplete="off">
+              <div class="err group-err" id="photo-err">Foto bukti belum diambil. Tekan Buka Kamera untuk mengambil foto langsung.</div>
+              <div class="grid2">
+                <button type="button" class="btn btn-orange" id="pod-open-cam" data-action="cam">Buka Kamera</button>
+                <button type="button" class="btn btn-ghost" id="pod-retake" data-action="cam" disabled>Ambil Ulang Foto</button>
+              </div>
+            </section>
+            <section class="card">
+              <fieldset class="field grp">
+                <legend>Identitas Penerima <span class="orange sm">Wajib</span></legend>
+                <div class="chips">
+                  <label class="chip"><input class="visually-hidden" type="radio" name="recv" value="Ybs (Sendiri)" required checked><span>Ybs (Sendiri)</span></label>
+                  <label class="chip"><input class="visually-hidden" type="radio" name="recv" value="Keluarga Serumah"><span>Keluarga Serumah</span></label>
+                  <label class="chip"><input class="visually-hidden" type="radio" name="recv" value="Satpam / Pos Jaga"><span>Satpam / Pos Jaga</span></label>
+                  <label class="chip"><input class="visually-hidden" type="radio" name="recv" value="Tetangga / Rekan"><span>Tetangga / Rekan</span></label>
+                </div>
+                <div class="err group-err">Pilih identitas penerima paket.</div>
+              </fieldset>
+              <div class="field">
+                <label for="pod-name">Nama Lengkap Penerima</label>
+                <span id="pod-name-hint" class="hint">Isi sesuai orang yang menerima paket.</span>
+                <input class="input" id="pod-name" name="nama" required minlength="3" maxlength="100" autocomplete="off" aria-describedby="pod-name-hint" data-error="pod-name-err" enterkeyhint="done">
+                <div class="err" id="pod-name-err">Nama penerima tidak valid. Isi minimal 3 karakter.</div>
+              </div>
+              <div class="field">
+                <div class="row between"><b class="sm">Tanda Tangan Penerima</b><span class="hint">Opsional (Paket Reguler)</span></div>
+                <button type="button" class="sign-btn" id="pod-sign-btn" command="show-modal" commandfor="dlg-sign">Ketuk untuk menambahkan tanda tangan bila diperlukan</button>
+              </div>
+            </section>
+            <div id="pod-cod-wrap"></div>
+            <section class="card accent-green" aria-live="off">
+              <b class="ok">Pratinjau Umpan Balik Setelah Simpan</b>
+              <p id="pod-feedback" class="muted"></p>
+            </section>
+          </form>
+        </div>
+        <div class="foot"><button type="submit" form="pod-form" class="btn btn-navy block">Simpan &amp; Selesai</button></div>
+      </section>
+
+      <!-- 6. GAGAL KIRIM -->
+      <section class="scr" data-screen="fail" hidden aria-labelledby="fail-title">
+        <header class="appbar">
+          <button type="button" class="back" data-action="go" data-screen="detail" aria-label="Kembali ke detail paket">&larr;</button>
+          <div class="titles"><h2 id="fail-title" tabindex="-1">Pelaporan Gagal Kirim</h2><p class="sub" style="color:var(--red)">Status Tujuan: GAGAL_KIRIM</p></div>
+          <button type="button" class="icon-btn" command="show-modal" commandfor="dlg-info" data-info="fail" aria-label="Bantuan: panduan gagal kirim">?</button>
+        </header>
+        <div class="scr-body">
+          <section class="card accent-red" id="fail-card" aria-label="Info paket"></section>
+          <form id="fail-form" class="form" aria-label="Form pelaporan gagal kirim">
+            <fieldset class="field grp">
+              <legend>Pilih Alasan Gagal Kirim <span class="bad sm">Wajib pilih 1</span></legend>
+              <p class="hint">Tidak ada pilihan yang terpilih otomatis saat layar dibuka.</p>
+              <div class="opts">
+                <label class="opt"><span><b>1. Penerima Tidak di Tempat</b><small>Penerima sedang keluar kota atau tidak berada di lokasi</small></span><input type="radio" name="reason" value="1" required></label>
+                <label class="opt"><span><b>2. Alamat Tidak Ditemukan / Tidak Sesuai</b><small>Nomor rumah atau titik alamat tidak sesuai dengan data resi</small></span><input type="radio" name="reason" value="2"></label>
+                <label class="opt"><span><b>3. Penerima Menolak Paket / COD</b><small>Penerima membatalkan atau menolak pembayaran di tempat</small></span><input type="radio" name="reason" value="3"></label>
+                <label class="opt"><span><b>4. Akses Tidak Dapat Dijangkau</b><small>Rumah kosong/pagar terkunci, banjir, atau jalan ditutup</small></span><input type="radio" name="reason" value="4"></label>
+                <label class="opt"><span><b>5. Lainnya (Catatan Wajib Diisi)</b><small>Kendala khusus di luar kategori baku SKPL-F-07-01</small></span><input type="radio" name="reason" value="5"></label>
+              </div>
+              <div class="err group-err">Alasan gagal kirim belum dipilih. Pilih salah satu dari 5 alasan baku.</div>
+            </fieldset>
+            <div class="field">
+              <label for="fail-note">Catatan kendala</label>
+              <span id="fail-note-hint" class="hint">Wajib diisi bila memilih opsi 5 (Lainnya), minimal 5 karakter.</span>
+              <textarea class="input" id="fail-note" name="catatan" rows="3" maxlength="300" minlength="5" aria-describedby="fail-note-hint" data-error="fail-note-err" placeholder="Tuliskan penjelasan singkat kendala..."></textarea>
+              <div class="err" id="fail-note-err">Catatan wajib untuk alasan Lainnya. Jelaskan kendala minimal 5 karakter.</div>
+            </div>
+            <section class="card">
+              <div class="row between"><b>Foto Kondisi Lokasi</b><span class="hint">Opsional</span></div>
+              <button type="button" class="btn btn-navy block" data-action="fail-cam" id="fail-cam">Buka Kamera Kendala</button>
+              <div class="row between"><span class="muted sm" id="fail-gps"></span><span class="sm" id="fail-gps-state"></span></div>
+            </section>
+            <section class="card">
+              <div class="field">
+                <label for="fail-next">Rencana Tindak Lanjut</label>
+                <select class="input" id="fail-next" name="next"></select>
+              </div>
+              <p class="muted sm" id="fail-next-note"></p>
+            </section>
+          </form>
+        </div>
+        <div class="foot">
+          <button type="submit" form="fail-form" class="btn btn-danger block">Konfirmasi Gagal Kirim</button>
+          <button type="button" class="btn btn-ghost block" data-action="go" data-screen="detail">Batalkan &amp; Kembali ke Pengantaran</button>
+        </div>
+      </section>
+
+      <!-- PROFIL -->
+      <section class="scr" data-screen="profile" hidden aria-labelledby="pf-title">
+        <header class="appbar">
+          <div class="titles"><h2 id="pf-title" tabindex="-1">Profil Kurir</h2></div>
+          <span class="avatar" aria-hidden="true">BS</span>
+        </header>
+        <div class="scr-body">
+          <section class="card">
+            <p class="big">Budi Santoso</p>
+            <p class="muted">ID Kurir KUR-09B | Armada VAN-B-8910</p>
+            <hr>
+            <p>Zona penugasan: Zona Utara #2</p>
+            <p>Sesi shift: 8 jam (JWT), berakhir otomatis</p>
+            <p>Mode luring: antrean maksimal 24 jam, cache lokal 500 MB</p>
+          </section>
+          <button type="button" class="btn btn-danger-outline block" data-action="logout">Keluar Shift</button>
+        </div>
+        <div data-nav="profile"></div>
+      </section>
+    </div>
+
+    <!-- ================= WEB ADMIN ================= -->
+    <div class="admin" id="admin-stage" hidden>
+      <div>
+        <h2>Web Admin / Hub (CMP-01)</h2>
+        <p class="muted">Staf Hub dan Supervisor: input paket, sortir zona, optimasi rute, approval manifest, dan verifikasi POD anomali.</p>
+      </div>
+      <div class="kpis" id="kpis"></div>
+
+      <div class="cols">
+        <section class="panel" aria-labelledby="in-title">
+          <h3 id="in-title">Input paket dan sortir zonasi</h3>
+          <form id="intake-form" class="form" aria-labelledby="in-title">
+            <div class="field">
+              <label for="ad-resi">Nomor resi</label>
+              <span id="ad-resi-hint" class="hint">Format LMD diikuti 5 digit, contoh LMD-00131. Resi tidak boleh duplikat.</span>
+              <input class="input" id="ad-resi" name="resi" required pattern="LMD-[0-9]{5}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-describedby="ad-resi-hint" data-error="ad-resi-err">
+              <div class="err" id="ad-resi-err" data-default="Nomor resi tidak valid. Gunakan format LMD-00131.">Nomor resi tidak valid. Gunakan format LMD-00131.</div>
+            </div>
+            <div class="field">
+              <label for="ad-nama">Nama penerima</label>
+              <input class="input" id="ad-nama" name="nama" required minlength="3" maxlength="100" autocomplete="off" data-error="ad-nama-err">
+              <div class="err" id="ad-nama-err">Nama penerima wajib diisi, minimal 3 karakter.</div>
+            </div>
+            <div class="field">
+              <label for="ad-alamat">Alamat tujuan</label>
+              <textarea class="input" id="ad-alamat" name="alamat" rows="2" required minlength="8" maxlength="300" data-error="ad-alamat-err"></textarea>
+              <div class="err" id="ad-alamat-err">Alamat tujuan wajib diisi lengkap, minimal 8 karakter.</div>
+            </div>
+            <div class="field">
+              <label for="ad-kp">Kode pos tujuan</label>
+              <span id="ad-kp-hint" class="hint">Tepat 5 digit angka. Contoh zona dikenal: 35144 (Utara #2), 35115 (Pusat #1), 35215 (Selatan #3).</span>
+              <input class="input" id="ad-kp" name="kp" required pattern="[0-9]{5}" inputmode="numeric" maxlength="5" autocomplete="off" aria-describedby="ad-kp-hint" data-error="ad-kp-err">
+              <div class="err" id="ad-kp-err">Kode pos tidak valid. Masukkan tepat 5 digit angka.</div>
+            </div>
+            <button type="submit" class="btn btn-navy">Simpan paket (S0) dan sortir zona</button>
+          </form>
+          <p class="info-box" id="intake-result" hidden></p>
+          <div class="tbl-wrap" id="added-table"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="rt-title">
+          <h3 id="rt-title">Optimasi rute TSP (Nearest Neighbour + 2-opt)</h3>
+          <div id="route-svg"></div>
+          <div class="row gap" style="flex-wrap:wrap">
+            <button type="button" class="btn btn-navy" data-action="route-opt">Hitung Rute Optimal</button>
+            <button type="button" class="btn btn-ghost" data-action="route-manual">Rute Manual Fallback</button>
+          </div>
+          <p class="info-box" id="route-out">Belum dihitung. Garis putus-putus menunjukkan urutan input awal.</p>
+        </section>
+      </div>
+
+      <div class="cols wide">
+        <section class="panel" aria-labelledby="mf-adm-title">
+          <h3 id="mf-adm-title">Persetujuan manifest</h3>
+          <div class="tbl-wrap" id="mf-table"></div>
+        </section>
+        <section class="panel" aria-labelledby="an-title">
+          <h3 id="an-title">Antrean verifikasi manual POD</h3>
+          <div class="tbl-wrap" id="an-table"></div>
+        </section>
+      </div>
+
+      <section class="panel" aria-labelledby="lg-title">
+        <h3 id="lg-title">Log riwayat status (append-only)</h3>
+        <ul class="log" id="log-list"></ul>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div id="toasts" role="region" aria-label="Notifikasi Sistem"></div>
+<div id="live" class="visually-hidden" aria-live="polite"></div>
+
+<!-- ================= DIALOG ================= -->
+<dialog id="dlg-info" aria-labelledby="info-title" closedby="any">
+  <form method="dialog" class="dlg-in">
+    <h1 id="info-title">Bantuan</h1>
+    <div id="info-body"></div>
+    <button class="btn btn-navy" value="close" autofocus>Tutup</button>
+  </form>
+</dialog>
+
+<dialog id="dlg-map" aria-labelledby="map-title" closedby="any">
+  <div class="dlg-in">
+    <h1 id="map-title">Peta rute pengantaran</h1>
+    <div id="map-body"></div>
+    <div class="grid2">
+      <button type="button" class="btn btn-ghost" data-action="open-ext" data-app="Waze">Buka Waze</button>
+      <button type="button" class="btn btn-navy" data-action="open-ext" data-app="Google Maps">Buka Google Maps</button>
+    </div>
+    <button type="button" class="btn btn-ghost" command="close" commandfor="dlg-map" autofocus>Tutup</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-scan" aria-labelledby="scan-title" closedby="any">
+  <form method="dialog" class="dlg-in">
+    <h1 id="scan-title">Scan barcode resi</h1>
+    <p class="hint" id="scan-hint">Pada demo ini, ketik nomor resi sebagai pengganti barcode. Contoh: LMD-00123.</p>
+    <div class="field">
+      <label for="scan-resi">Nomor resi</label>
+      <input class="input" id="scan-resi" name="resi" required pattern="LMD-[0-9]{5}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" autofocus aria-describedby="scan-hint" data-error="scan-err">
+      <div class="err" id="scan-err">Nomor resi tidak valid. Gunakan format LMD-00123.</div>
+    </div>
+    <div class="row gap">
+      <button class="btn btn-ghost" value="cancel" formnovalidate>Batal</button>
+      <button class="btn btn-navy" value="ok">Buka paket</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-sign" aria-labelledby="sign-title" closedby="closerequest">
+  <form method="dialog" class="dlg-in">
+    <h1 id="sign-title">Tanda tangan penerima</h1>
+    <p class="hint">Opsional untuk paket reguler. Gambar tanda tangan pada kotak di bawah dengan jari atau mouse.</p>
+    <canvas id="sign-canvas" width="600" height="260"></canvas>
+    <div class="row gap">
+      <button type="button" class="btn btn-ghost" id="sign-clear">Hapus</button>
+      <button class="btn btn-ghost" value="cancel" autofocus>Batal</button>
+      <button class="btn btn-navy" value="save">Simpan</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= Utilitas ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rp = (n) => 'Rp ' + n.toLocaleString('id-ID');
+const pad = (n) => String(n).padStart(2, '0');
+const hm = (d = new Date()) => pad(d.getHours()) + ':' + pad(d.getMinutes());
+const hms = (d = new Date()) => hm(d) + ':' + pad(d.getSeconds());
+const ARROW = '\u2192';
+
+const ZONES = [
+  { id: 'ZN-UTR-02', name: 'Zona Utara #2', from: 35141, to: 35149 },
+  { id: 'ZN-PST-01', name: 'Zona Pusat #1', from: 35111, to: 35129 },
+  { id: 'ZN-SEL-03', name: 'Zona Selatan #3', from: 35211, to: 35229 }
+];
+const findZone = (kp) => ZONES.find((z) => +kp >= z.from && +kp <= z.to);
+const REASONS = { 1: 'Penerima Tidak di Tempat', 2: 'Alamat Tidak Ditemukan / Tidak Sesuai', 3: 'Penerima Menolak Paket / COD', 4: 'Akses Tidak Dapat Dijangkau', 5: 'Lainnya' };
+const GPS = {
+  valid:   { label: 'GPS Valid (kurang dari 100 m)', tone: 't-ok',   status: 'Tervalidasi Otomatis', detail: 'Akurasi: 12 meter (Sangat Presisi) - Jarak: 18 m dari titik tujuan', coords: '-5.36201, 105.24218', hold: null },
+  akurasi: { label: 'Akurasi Rendah (lebih dari 20 m)', tone: 't-warn', status: 'Perlu Verifikasi Manual', detail: 'Akurasi: 34 meter (di luar batas ideal) - Jarak: 46 m dari titik tujuan', coords: '-5.36198, 105.24231', hold: 'Akurasi GPS di luar batas ideal' },
+  anomali: { label: 'Anomali Lokasi (lebih dari 100 m)', tone: 't-bad', status: 'Anomali Lokasi', detail: 'Akurasi: 14 meter - Jarak: 240 m dari titik tujuan', coords: '-5.36402, 105.24410', hold: 'Anomali Lokasi lebih dari 100 m' },
+  timeout: { label: 'GPS Tidak Tersedia (timeout lebih dari 30 detik)', tone: 't-bad', status: 'Tidak Tersedia', detail: 'Sinyal GPS tidak ditemukan setelah 30 detik. Koordinat disimpan NULL.', coords: 'NULL, NULL', hold: 'GPS timeout lebih dari 30 detik' }
+};
+const INFO = {
+  hub: { title: 'Bantuan Hub', body: '<p>Bila ID Kurir atau PIN bermasalah, hubungi Supervisor Hub untuk reset sesi.</p><ul><li>Telepon Hub: 0721-555-0199</li><li>WhatsApp Hub: 0812-0000-0199</li><li>Sesi aktif berlaku 8 jam per shift.</li></ul>' },
+  pod: { title: 'Panduan konfirmasi POD', body: '<ul><li>Foto wajib diambil langsung dari kamera (tanpa galeri), minimal 1280x720 px dan maksimal 5 MB.</li><li>GPS dianggap valid bila jarak 100 m atau kurang dan akurasi 20 m atau kurang.</li><li>GPS timeout atau anomali: foto tetap disimpan dan paket menunggu verifikasi supervisor.</li><li>Tanda tangan opsional untuk paket reguler. Centang COD wajib bila ada tagihan.</li></ul>' },
+  fail: { title: 'Panduan gagal kirim', body: '<ul><li>Pilih satu dari 5 alasan baku. Opsi Lainnya wajib disertai catatan.</li><li>Batas percobaan pengiriman adalah 3 kali.</li><li>Percobaan 1 dan 2 otomatis dijadwalkan ulang (S5), percobaan ke-3 menjadi retur RTS (S6).</li></ul>' }
+};
+
+/* ================= State ================= */
+const initial = () => ({
+  mode: 'mobile', screen: 'login', loggedIn: false, online: true, gps: 'valid',
+  currentId: 'LMD-00123', filter: 'all', query: '', photo: null, failPhoto: false, signature: false,
+  pkgs: [
+    { id: 'LMD-00123', stop: 1, name: 'Bpk. Andi', phone: '0812-3456-7890', addr: 'Jl. Pramuka No 10, Kel. Rajabasa Raya, Kec. Rajabasa', short: 'Jl. Pramuka No 10', city: 'Bandar Lampung, Lampung 35144', dist: '0,8 km - ~4 mnt', cod: 85000, kind: 'Reguler (1,2 kg)', note: 'Titip pos satpam bila rumah kosong. Bel rumah pagar hitam.', status: 'DALAM_PENGIRIMAN', attempts: 0, verify: null, queued: false, rejected: false },
+    { id: 'LMD-00124', stop: 2, name: 'Ibu Siti', phone: '0813-2200-1144', addr: 'Jl. Rajabasa No 5, Bandar Lampung', short: 'Jl. Rajabasa No 5', city: 'Bandar Lampung, Lampung 35144', dist: '1,5 km - ~8 mnt', cod: 0, kind: 'Reguler (0,8 kg)', note: 'Perhatian: Barang pecah belah (Fragile - Kaca). Sudah 2 kali gagal kirim.', status: 'DALAM_PENGIRIMAN', attempts: 2, verify: null, queued: false, rejected: false },
+    { id: 'LMD-00125', stop: 3, name: 'Toko Jaya (Kampus Unila)', phone: '0721-701-609', addr: 'Kawasan Kampus Unila, Gedung B (Kargo 4,5 kg)', short: 'Kampus Unila, Gedung B', city: 'Bandar Lampung, Lampung 35145', dist: '2,3 km - ~11 mnt', cod: 0, kind: 'Kargo (4,5 kg)', note: 'Catatan Jam Kantor: Antar sebelum pukul 12:00 WIB.', status: 'DALAM_PENGIRIMAN', attempts: 0, verify: null, queued: false, rejected: false }
+  ],
+  base: [
+    { base: true, id: 'LMD-00122', who: 'Ibu Rini', place: 'Jl. Mangga Besar 4B', ok: true, time: '10:28', note: 'Diterima oleh Satpam' },
+    { base: true, id: 'LMD-00121', who: 'Pak Joko', place: 'Ruko Grand City No 2', ok: false, time: '10:14', note: 'Rumah tutup' }
+  ],
+  recent: [],
+  queue: [],
+  anomalies: [],
+  added: [],
+  manifests: [
+    { id: 'MF-0412', kurir: 'KUR-09B Budi Santoso', zona: 'Zona Utara #2', stop: 50, status: 'Draft' },
+    { id: 'MF-0413', kurir: 'KUR-11A Sari Wulandari', zona: 'Zona Pusat #1', stop: 42, status: 'Draft' }
+  ],
+  log: [],
+  route: { order: null, fallback: false, info: null }
+});
+const S = initial();
+
+const cur = () => S.pkgs.find((p) => p.id === S.currentId) || S.pkgs[0];
+const pending = () => S.pkgs.find((p) => p.status === 'DALAM_PENGIRIMAN' && !p.verify);
+const FAILED = ['GAGAL_KIRIM', 'DIJADWALKAN_ULANG', 'DIKEMBALIKAN'];
+const counts = () => {
+  const d = 15 + S.pkgs.filter((p) => p.status === 'TERKIRIM').length;
+  const f = 2 + S.pkgs.filter((p) => FAILED.includes(p.status)).length;
+  return { done: d, fail: f, total: 50, pending: 50 - d - f };
+};
+const addLog = (text) => { S.log.unshift(hms() + ' ' + text); };
+
+/* ================= Notifikasi: live region + toast ================= */
+const live = $('#live');
+const announce = (msg) => {
+  if (typeof document.ariaNotify === 'function') { document.ariaNotify(msg); return; }
+  live.textContent = '';
+  setTimeout(() => { live.textContent = msg; }, 60);
+};
+const HAS_POPOVER = 'popover' in HTMLElement.prototype;
+const pendingToasts = [];
+let toastSeq = 0;
+const restack = () => {
+  $$('.toast').reverse().forEach((el, i) => el.style.setProperty('--i', String(i)));
+};
+const dismissToast = (t) => {
+  if (!t.isConnected) return;
+  if (HAS_POPOVER && t.matches(':popover-open')) t.hidePopover();
+  else { t.classList.remove('is-open'); t.remove(); restack(); }
+};
+const showToast = (msg, tone) => {
+  const host = $('#toasts');
+  const t = document.createElement('div');
+  t.className = 'toast ' + (tone ? tone + '-tone' : '');
+  t.id = 'toast-' + (++toastSeq);
+  t.setAttribute('popover', 'manual');
+  const p = document.createElement('p');
+  p.textContent = msg;
+  const x = document.createElement('button');
+  x.type = 'button';
+  x.className = 'toast-x';
+  x.textContent = 'Tutup';
+  x.setAttribute('popovertarget', t.id);
+  x.setAttribute('popovertargetaction', 'hide');
+  x.setAttribute('aria-label', 'Tutup notifikasi');
+  t.append(p, x);
+  host.append(t);
+  const prev = document.activeElement;
+  t.addEventListener('beforetoggle', (e) => {
+    if (e.newState === 'closed' && t.contains(document.activeElement)) {
+      const next = $$('.toast-x').find((b) => b !== x);
+      (next || (prev && prev.isConnected ? prev : document.body)).focus?.();
+    }
+  });
+  t.addEventListener('toggle', (e) => {
+    if (e.newState === 'closed') setTimeout(() => { t.remove(); restack(); }, 260);
+  });
+  if (HAS_POPOVER) t.showPopover(); else t.classList.add('is-open');
+  restack();
+  announce(msg);
+  const auto = () => { if (t.contains(document.activeElement)) setTimeout(auto, 2000); else dismissToast(t); };
+  setTimeout(auto, 9000);
+};
+const toast = (msg, tone) => {
+  if ($('dialog[open]')) { pendingToasts.push([msg, tone]); return; }
+  showToast(msg, tone);
+};
+const flushToasts = () => { while (pendingToasts.length && !$('dialog[open]')) showToast(...pendingToasts.shift()); };
+
+/* ================= Validasi setelah interaksi ================= */
+const NATIVE_UI = CSS.supports('selector(:user-invalid)');
+const flagged = new WeakSet();
+const dirty = new WeakSet();
+let annTimer;
+const linkError = (el, shown) => {
+  const id = el.dataset.error;
+  if (!id) return;
+  const ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter((x) => x && x !== id);
+  if (shown) ids.push(id);
+  if (ids.length) el.setAttribute('aria-describedby', ids.join(' '));
+  else el.removeAttribute('aria-describedby');
+};
+const updateErrText = (el) => {
+  const err = el.dataset.error && document.getElementById(el.dataset.error);
+  if (!err) return;
+  if (!err.dataset.default) err.dataset.default = err.textContent;
+  err.textContent = el.validity.customError ? el.validationMessage : err.dataset.default;
+};
+const announceError = (el) => {
+  const err = el.dataset.error && document.getElementById(el.dataset.error);
+  if (!err) return;
+  const lab = el.labels && el.labels[0] ? el.labels[0].textContent.trim() + ': ' : '';
+  clearTimeout(annTimer);
+  annTimer = setTimeout(() => announce(lab + err.textContent.trim()), 500);
+};
+const isBad = (el) => (NATIVE_UI ? el.matches(':user-invalid') : el.classList.contains('user-invalid-fallback'));
+const syncAria = (el, speak) => {
+  if (!el.matches || !el.matches('input, select, textarea')) return;
+  if (!NATIVE_UI && dirty.has(el)) el.classList.toggle('user-invalid-fallback', !el.validity.valid);
+  const bad = isBad(el);
+  updateErrText(el);
+  if (bad) {
+    el.setAttribute('aria-invalid', 'true');
+    linkError(el, true);
+    flagged.add(el);
+    if (speak) announceError(el);
+  } else if (flagged.has(el) || el.getAttribute('aria-invalid') !== 'true') {
+    el.setAttribute('aria-invalid', 'false');
+    linkError(el, false);
+    flagged.delete(el);
+  }
+};
+document.addEventListener('blur', (e) => { dirty.add(e.target); syncAria(e.target, true); }, true);
+document.addEventListener('input', (e) => { if (e.target.hasAttribute && e.target.hasAttribute('aria-invalid')) syncAria(e.target); });
+document.addEventListener('change', (e) => {
+  dirty.add(e.target);
+  syncAria(e.target, true);
+  if (e.target.type === 'radio' || e.target.type === 'checkbox') {
+    const g = e.target.closest('.grp');
+    if (g && g.classList.contains('group-invalid')) g.classList.remove('group-invalid');
+  }
+}, true);
+document.addEventListener('invalid', (e) => {
+  dirty.add(e.target);
+  syncAria(e.target);
+  const g = e.target.closest('.grp');
+  if (g) g.classList.add('group-invalid');
+  if (e.target.id === 'pod-photo-flag') setTimeout(() => $('#pod-open-cam').focus(), 0);
+}, true);
+const clearValidation = (form) => {
+  form.reset();
+  $$('.group-invalid', form).forEach((g) => g.classList.remove('group-invalid'));
+  $$('input, select, textarea', form).forEach((el) => {
+    dirty.delete(el);
+    el.classList.remove('user-invalid-fallback', 'cred-error');
+    el.setCustomValidity('');
+    el.setAttribute('aria-invalid', 'false');
+    linkError(el, false);
+    updateErrText(el);
+  });
+};
+$$('#login-form input, #pod-form input, #fail-form input, #fail-form textarea, #intake-form input, #intake-form textarea, #scan-resi').forEach((el) => {
+  if (el.type !== 'radio' && el.type !== 'checkbox') el.setAttribute('aria-invalid', 'false');
+});
+
+/* ================= Peta SVG ================= */
+const mapSvg = (label) => '<svg class="map" viewBox="0 0 320 150" role="img" aria-label="Peta rute optimal menuju ' + esc(label) + '">'
+  + '<rect width="320" height="150" rx="12" fill="#0f2a4d"/>'
+  + '<rect x="14" y="14" width="96" height="34" rx="6" fill="#1b3a68"/><rect x="130" y="10" width="76" height="30" rx="6" fill="#1b3a68"/>'
+  + '<rect x="226" y="18" width="80" height="44" rx="6" fill="#1b3a68"/><rect x="18" y="92" width="120" height="40" rx="6" fill="#1b3a68"/>'
+  + '<rect x="190" y="106" width="112" height="30" rx="6" fill="#1b3a68"/>'
+  + '<polyline points="40,66 150,66 150,100 262,100 262,56" fill="none" stroke="#f97316" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>'
+  + '<circle cx="40" cy="66" r="8" fill="#38bdf8" stroke="#fff" stroke-width="2"/><circle cx="262" cy="56" r="9" fill="#ea580c" stroke="#fff" stroke-width="2"/>'
+  + '<text x="20" y="84" fill="#cbd5e1" font-size="9">JL. ZA PAGAR ALAM</text><text x="170" y="124" fill="#cbd5e1" font-size="9">JL. PRAMUKA</text>'
+  + '<text x="132" y="142" fill="#86efac" font-size="10" font-weight="700">Rute Optimal - Tepat Waktu</text></svg>';
+
+/* ================= Render mobile ================= */
+const navHtml = (a) => '<nav class="botnav" aria-label="Navigasi utama">' + [['home', 'Beranda'], ['manifest', 'Manifest'], ['profile', 'Profil']]
+  .map(([k, l]) => '<button type="button" data-action="go" data-screen="' + k + '"' + (a === k ? ' aria-current="page"' : '') + '>' + l + '</button>').join('') + '</nav>';
+$$('[data-nav]').forEach((el) => { el.innerHTML = navHtml(el.dataset.nav); });
+
+const statusTone = (p) => (p.status === 'TERKIRIM' ? 'ok' : p.status === 'DALAM_PENGIRIMAN' ? 'orange' : 'bad');
+const stopFlags = (p) => {
+  const out = [];
+  if (p.verify) out.push('<p class="amber sm">Menunggu verifikasi supervisor: ' + esc(GPS[p.verify].hold) + '</p>');
+  if (p.queued) out.push('<p class="amber sm">Antre sinkron (mode luring)</p>');
+  if (p.rejected) out.push('<p class="bad sm">POD ditolak supervisor. Ambil ulang bukti serah terima.</p>');
+  return out.join('');
+};
+const recentItems = () => {
+  const dyn = S.recent.slice();
+  return dyn.concat(S.base.map((b) => ({ id: b.id, place: b.place, text: (b.ok ? 'TERKIRIM' : 'GAGAL_KIRIM') + ' (' + b.note + ')', time: b.time, ok: b.ok })));
+};
+
+function renderHome() {
+  const c = counts();
+  const pct = Math.round((c.done / c.total) * 100);
+  const p = pending();
+  const stop = p ? (
+    '<section class="card accent-orange" aria-labelledby="stop-t"><div class="row between"><b class="orange" id="stop-t">Stop #' + pad(p.stop) + ' - Prioritas</b><b>Resi: ' + esc(p.id) + '</b></div>'
+    + '<div class="row between"><p class="big">' + esc(p.short) + '</p><b class="muted sm">' + esc(p.dist) + '</b></div>'
+    + '<p><b>' + esc(p.name) + '</b> - ' + esc(p.phone) + '</p><hr>'
+    + '<div class="row between"><span class="muted">' + esc(p.kind) + '</span><b class="orange">' + (p.cod ? 'COD: ' + rp(p.cod) : 'Non-COD (Lunas)') + '</b></div>'
+    + '<div class="row between"><span class="muted sm">Catatan: ' + esc(p.note) + '</span><b class="sm">DALAM_PENGIRIMAN</b></div>'
+    + '<button type="button" class="btn btn-navy block" data-action="detail" data-id="' + esc(p.id) + '">Lanjut Rute Pengantaran ' + ARROW + '</button></section>'
+  ) : '<section class="card"><b>Semua stop pada manifest demo sudah ditangani.</b><p class="muted">Lihat Daftar Manifest atau tekan Reset demo untuk mengulang.</p></section>';
+  const hist = recentItems().slice(0, 3).map((r) => '<div class="row between"><div><b>' + esc(r.place) + '</b><p class="muted sm">' + esc(r.id) + ' - ' + esc(r.text) + '</p></div><span class="muted sm">' + esc(r.time) + '</span></div>').join('<hr>');
+  $('#home-body').innerHTML =
+    '<section class="card" aria-labelledby="hi"><div class="row between"><div><h3 class="big" id="hi">Halo, Budi!</h3><p class="muted sm">ID: KUR-09B | Armada: VAN-B-8910</p></div>'
+    + '<div class="right"><p class="' + (S.online ? 'ok' : 'warn') + '">' + (S.online ? 'Online - Bertugas' : 'Luring - Bertugas') + '</p><p class="muted sm">Jam ' + hm() + ' WIB</p></div></div><hr><p>Target hari ini 100% selesai tepat waktu.</p></section>'
+    + '<section class="card accent-amber" aria-labelledby="off-t"><div class="row between"><b class="amber" id="off-t">Status Mode Luring (Offline Sync)</b><b class="amber">' + S.queue.length + ' Antrean</b></div>'
+    + '<p class="muted">Jika sinyal hilang, foto POD dan GPS tetap tersimpan lokal dan tersinkron otomatis saat koneksi pulih.' + (S.online ? '' : ' Saat ini perangkat luring.') + '</p></section>'
+    + '<section class="card" aria-labelledby="pg-t"><div class="row between"><b id="pg-t">Progress Hari Ini</b><b class="orange">Zona Utara #2</b></div>'
+    + '<div class="row between" style="align-items:flex-end"><p class="big">' + c.done + ' <span class="muted" style="font-size:1rem;font-weight:600">/ ' + c.total + ' Paket Selesai</span></p><b class="orange">' + pct + '%</b></div>'
+    + '<progress max="100" value="' + pct + '" aria-label="Progres paket selesai"></progress>'
+    + '<div class="stats"><div class="stat"><span class="muted sm">Total</span><b>' + c.total + '</b></div><div class="stat"><span class="muted sm">Terkirim</span><b class="ok">' + c.done + '</b></div><div class="stat"><span class="muted sm">Gagal Kirim</span><b class="bad">' + c.fail + '</b></div></div></section>'
+    + stop
+    + '<section aria-labelledby="qs-t"><div class="row between" style="align-items:center;margin-bottom:.4rem"><b id="qs-t" class="muted">Pintasan Cepat</b><span class="muted sm">Operasional Lapangan</span></div>'
+    + '<div class="stats"><button type="button" class="btn btn-ghost" command="show-modal" commandfor="dlg-scan">Scan Barcode</button><button type="button" class="btn btn-ghost" command="show-modal" commandfor="dlg-map">Peta Rute</button><button type="button" class="btn btn-ghost" command="show-modal" commandfor="dlg-info" data-info="hub">Hub Bantuan</button></div></section>'
+    + '<section class="card" aria-labelledby="rh-t"><div class="row between"><b id="rh-t">Riwayat Stop Terakhir</b><button type="button" class="btn-link" data-action="go" data-screen="manifest" style="min-height:0;padding:0">Lihat Semua</button></div>' + hist + '</section>';
+}
+
+const groupOf = (p) => (p.base ? (p.ok ? 'done' : 'fail') : p.status === 'DALAM_PENGIRIMAN' ? 'pending' : p.status === 'TERKIRIM' ? 'done' : 'fail');
+function renderManifest() {
+  const c = counts();
+  $('#mf-remain').textContent = 'Sisa ' + c.pending + ' paket dari total ' + c.total + ' target rute';
+  const tabs = [['all', 'Semua', c.total], ['pending', 'Pending', c.pending], ['done', 'Selesai', c.done], ['fail', 'Gagal', c.fail]];
+  $('#mf-tabs').innerHTML = tabs.map(([k, l, n]) => '<button type="button" data-action="filter" data-filter="' + k + '" aria-pressed="' + (S.filter === k) + '"' + (k === 'fail' ? ' class="t-fail"' : '') + '><span>' + l + '</span><b>' + n + '</b></button>').join('');
+  const q = S.query.trim().toLowerCase();
+  const items = S.pkgs.concat(S.base).filter((p) => (S.filter === 'all' || groupOf(p) === S.filter)
+    && (!q || [p.id, p.name || p.who, p.addr || p.place].join(' ').toLowerCase().includes(q)));
+  $('#mf-list').innerHTML = items.length ? items.map((p) => {
+    if (p.base) {
+      return '<article class="card compact ' + (p.ok ? 'accent-green' : 'accent-red') + '"><div class="row between"><b>' + esc(p.id) + ' - ' + esc(p.who) + '</b><b class="' + (p.ok ? 'ok' : 'bad') + '">' + (p.ok ? 'TERKIRIM ' : 'GAGAL_KIRIM ') + esc(p.time) + ' WIB</b></div><p class="muted sm">' + esc(p.place) + ' - ' + esc(p.note) + '</p></article>';
+    }
+    const active = p.status === 'DALAM_PENGIRIMAN' && !p.verify;
+    return '<article class="card ' + (p.id === (pending() || {}).id ? 'accent-orange' : '') + '">'
+      + '<button type="button" class="hit" data-action="detail" data-id="' + esc(p.id) + '" aria-label="Buka detail paket ' + esc(p.id) + '"><span class="row between" style="width:100%"><b class="sm">Stop #' + pad(p.stop) + ' - ' + esc(p.id) + '</b><b class="sm ' + statusTone(p) + '">' + p.status + '</b></span>'
+      + '<span class="big">' + esc(p.name) + '</span><span class="muted">' + esc(p.addr) + '</span></button>'
+      + '<div class="info-box row between"><span>' + esc(p.dist) + '</span><b class="' + (p.cod ? 'orange' : 'ok') + '">' + (p.cod ? 'COD: ' + rp(p.cod) : 'Non-COD (Lunas)') + '</b></div>'
+      + '<p class="muted sm">' + esc(p.note) + '</p>' + stopFlags(p)
+      + (active ? '<div class="grid2"><button type="button" class="btn btn-navy" command="show-modal" commandfor="dlg-map" data-id="' + esc(p.id) + '">Navigasi</button><button type="button" class="btn btn-orange" data-action="open-pod" data-id="' + esc(p.id) + '">Selesaikan</button></div>' : '')
+      + '</article>';
+  }).join('') : '<p class="empty">Tidak ada paket yang cocok dengan filter atau pencarian.</p>';
+}
+
+function renderDetail() {
+  const p = cur();
+  $('#dt-sub').textContent = p.status;
+  const open = p.status === 'DALAM_PENGIRIMAN' && !p.verify;
+  $('#dt-fail').disabled = !open;
+  $('#dt-done').disabled = !open;
+  $('#detail-body').innerHTML =
+    '<section class="card dark"><div class="row between"><b class="big">Resi: ' + esc(p.id) + '</b><b style="color:#fdba74">Stop #' + pad(p.stop) + '</b></div><hr style="border-color:#334155">'
+    + '<div class="row between" style="flex-wrap:wrap"><span>' + esc(p.kind) + '</span><b>' + (p.cod ? 'COD: ' + rp(p.cod) : 'Non-COD (Lunas)') + '</b><b style="color:#86efac">' + p.status + '</b></div></section>'
+    + stopFlags(p)
+    + '<section class="card"><div class="row between"><b class="muted sm">Informasi Penerima</b><b class="sm">Stop #' + pad(p.stop) + '</b></div><p class="big">' + esc(p.name) + '</p><p class="muted">' + esc(p.phone) + '</p>'
+    + '<div class="grid2"><button type="button" class="btn btn-navy" data-action="open-ext" data-app="Telepon">Telepon</button><button type="button" class="btn btn-ghost" data-action="open-ext" data-app="WhatsApp">WhatsApp</button></div>'
+    + '<div class="info-box"><b class="muted sm">Alamat Pengantaran</b><p>' + esc(p.addr) + ', ' + esc(p.city) + '</p></div>'
+    + '<div class="note-box"><b class="amber">Catatan Pengiriman</b><p>' + esc(p.note) + '</p></div></section>'
+    + '<section class="card"><div class="row between"><b class="muted sm">Lokasi dan Navigasi</b><b class="sm">' + esc(p.dist) + '</b></div>' + mapSvg(p.addr)
+    + '<button type="button" class="btn btn-navy block" data-action="open-ext" data-app="Google Maps">Buka Google Maps</button>'
+    + '<div class="grid2"><button type="button" class="btn btn-ghost" data-action="open-ext" data-app="Waze">Waze</button><button type="button" class="btn btn-ghost" data-action="open-ext" data-app="Panduan Suara">Panduan Suara</button></div></section>'
+    + '<section class="card"><b class="muted sm">Syarat Penyelesaian (POD)</b>'
+    + (p.cod ? '<div class="row between"><div><b>Tagihan COD: ' + rp(p.cod) + '</b><p class="muted sm">Verifikasi penerimaan uang tunai</p></div><b class="orange">Wajib</b></div><hr>' : '')
+    + '<div class="row between"><div><b>Foto Rumah / Penerima</b><p class="muted sm">Ambil langsung lewat kamera + GPS</p></div><b>Wajib</b></div><hr>'
+    + '<div class="row between"><div><b>Tanda Tangan Digital</b><p class="muted sm">Opsional untuk paket reguler (wajib bernilai tinggi)</p></div><span class="muted">Opsional</span></div></section>';
+}
+
+function renderPodDyn() {
+  const p = cur();
+  const g = GPS[S.gps];
+  $('#pod-gps').innerHTML = '<div class="row between" style="align-items:center"><b class="' + g.tone + '" style="font-size:1.125rem">' + esc(g.label) + '</b><span class="sm">' + esc(g.status) + '</span></div>'
+    + '<p class="sm">' + esc(g.detail) + '</p><div class="coords"><span>Lat/Long</span><span>' + esc(g.coords) + '</span></div>';
+  $('#pod-cam').innerHTML = S.photo
+    ? '<span class="tag">CAM</span><b>Foto Resi dan Penerima Tersimpan</b><span class="sm">Tampak nomor rumah, resi paket, dan penerima</span><span class="stamp">Waktu: ' + esc(S.photo) + ' WIB | GPS: ' + esc(g.coords) + '</span>'
+    : '<span class="tag">CAM</span><b>Belum ada foto</b><span class="sm">Foto wajib diambil langsung dari kamera (tanpa galeri)</span>';
+  $('#pod-retake').disabled = !S.photo;
+  const hold = g.hold;
+  let fb;
+  if (hold) fb = 'Bukti POD tersimpan. Status ' + p.id + ' ditahan di DALAM_PENGIRIMAN dan masuk antrean verifikasi manual supervisor (' + hold + ').';
+  else fb = 'Bukti POD tersimpan. Status ' + p.id + ' diperbarui ke TERKIRIM dan notifikasi SMS/WA dikirim ke penerima.';
+  if (!S.online) fb += ' Mode luring: aksi disimpan di antrean lokal dan disinkronkan otomatis saat online.';
+  $('#pod-feedback').textContent = fb;
+  $('#pod-sign-btn').textContent = S.signature ? 'Tanda tangan tersimpan. Ketuk untuk mengubah.' : 'Ketuk untuk menambahkan tanda tangan bila diperlukan';
+}
+function renderPodStatic() {
+  const p = cur();
+  $('#pod-card').innerHTML = '<div class="row between"><b>Stop #' + pad(p.stop) + ' - Resi: ' + esc(p.id) + '</b><span class="muted sm">Wajib Dokumentasi</span></div><p class="big">' + esc(p.name) + '</p><p class="muted">' + esc(p.addr) + '</p>';
+  $('#pod-cod-wrap').innerHTML = p.cod
+    ? '<section class="card accent-orange grp"><div class="row between" style="align-items:center"><b class="muted">Konfirmasi Penerimaan COD</b><b class="big orange">' + rp(p.cod) + '</b></div>'
+      + '<label class="check"><input type="checkbox" id="pod-cod" name="cod" required><span>Saya telah menerima uang tunai COD sebesar ' + rp(p.cod) + ' secara lengkap dari penerima.</span></label>'
+      + '<div class="err group-err">Konfirmasi COD belum dicentang. Centang setelah uang tunai diterima lengkap.</div></section>'
+    : '';
+}
+function renderFail() {
+  const p = cur();
+  $('#fail-card').innerHTML = '<div class="row between"><b>Stop #' + pad(p.stop) + ' - Resi: ' + esc(p.id) + '</b>' + (p.cod ? '<b class="orange">COD: ' + rp(p.cod) + '</b>' : '<span class="muted sm">Non-COD</span>') + '</div><p class="big">' + esc(p.name) + '</p><p class="muted">' + esc(p.addr) + '</p>';
+  const g = GPS[S.gps];
+  $('#fail-gps').textContent = 'GPS Terkunci: ' + g.coords;
+  $('#fail-gps-state').innerHTML = '<b class="' + (S.gps === 'valid' ? 'ok' : 'bad') + '">' + (S.gps === 'valid' ? 'Valid' : S.gps === 'timeout' ? 'Tidak Tersedia' : 'Perlu Verifikasi') + '</b>';
+  $('#fail-cam').textContent = S.failPhoto ? 'Foto kondisi terlampir (ketuk untuk ganti)' : 'Buka Kamera Kendala';
+  const next = $('#fail-next');
+  const last = p.attempts + 1 >= 3;
+  next.innerHTML = last
+    ? '<option>Retur ke Hub (RTS)</option>'
+    : '<option>Pengantaran Ulang: Besok (Shift Pagi)</option><option>Pengantaran Ulang: Lusa (Shift Pagi)</option>';
+  next.disabled = last;
+  $('#fail-next-note').textContent = last
+    ? 'Percobaan ke-' + (p.attempts + 1) + ' mencapai batas 3 kali: paket otomatis berstatus DIKEMBALIKAN (S6, RTS) dan staf hub diberi tahu.'
+    : 'Percobaan ke-' + (p.attempts + 1) + ' dari 3. Laporan otomatis memperbarui status menjadi GAGAL_KIRIM lalu DIJADWALKAN_ULANG (S5) serta mengirim notifikasi SMS/WA kepada penerima.';
+}
+
+function renderLoginConn() {
+  const el = $('#login-conn');
+  el.textContent = S.online ? 'Sistem Terhubung - Server Hub Aktif' : 'Mode Luring - Server Hub tidak terjangkau';
+  el.className = 'login-top ' + (S.online ? 'ok' : 'warn');
+}
+
+/* ================= Render Web Admin ================= */
+const HUB = { x: 30, y: 125 };
+const RS = [
+  { id: 'LMD-00123', x: 230, y: 60 }, { id: 'LMD-00124', x: 310, y: 150 }, { id: 'LMD-00125', x: 120, y: 80 }, { id: 'LMD-00126', x: 350, y: 40 },
+  { id: 'LMD-00127', x: 200, y: 190 }, { id: 'LMD-00128', x: 90, y: 170 }, { id: 'LMD-00129', x: 280, y: 225 }, { id: 'LMD-00130', x: 160, y: 35 }
+];
+const dst = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const plen = (ord) => { let L = 0; let prev = HUB; for (const s of ord) { L += dst(prev, s); prev = s; } return L; };
+const KM = 0.028;
+function nearest() {
+  const left = RS.slice(); const out = []; let c = HUB;
+  while (left.length) {
+    let bi = 0;
+    left.forEach((s, i) => { if (dst(c, s) < dst(c, left[bi])) bi = i; });
+    c = left.splice(bi, 1)[0]; out.push(c);
+  }
+  return out;
+}
+function twoOpt(o) {
+  let best = o.slice(); let improved = true;
+  while (improved) {
+    improved = false;
+    for (let i = 0; i < best.length - 1; i++) {
+      for (let j = i + 1; j < best.length; j++) {
+        const cand = best.slice(0, i).concat(best.slice(i, j + 1).reverse(), best.slice(j + 1));
+        if (plen(cand) < plen(best) - 1e-9) { best = cand; improved = true; }
+      }
+    }
+  }
+  return best;
+}
+function routeSvg() {
+  const ord = S.route.order || RS;
+  const pts = [HUB].concat(ord).map((s) => s.x + ',' + s.y).join(' ');
+  const dots = ord.map((s, i) => '<circle cx="' + s.x + '" cy="' + s.y + '" r="11" fill="#c2410c" stroke="#fff" stroke-width="2"/><text x="' + s.x + '" y="' + (s.y + 4) + '" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">' + (i + 1) + '</text>').join('');
+  return '<svg class="map" viewBox="0 0 380 250" role="img" aria-label="Diagram rute pengantaran ' + (S.route.order ? 'setelah optimasi' : 'urutan input awal') + '"><rect width="380" height="250" rx="12" fill="#0f2a4d"/>'
+    + '<polyline points="' + pts + '" fill="none" stroke="' + (S.route.order ? '#f97316' : '#94a3b8') + '" stroke-width="3" stroke-linejoin="round"' + (S.route.order ? '' : ' stroke-dasharray="6 5"') + '/>'
+    + '<rect x="' + (HUB.x - 12) + '" y="' + (HUB.y - 12) + '" width="24" height="24" rx="5" fill="#38bdf8" stroke="#fff" stroke-width="2"/><text x="' + HUB.x + '" y="' + (HUB.y + 4) + '" text-anchor="middle" fill="#0f2a4d" font-size="11" font-weight="800">H</text>' + dots + '</svg>';
+}
+function renderAdmin() {
+  const c = counts();
+  const sdr = Math.round((c.done / (c.done + c.fail)) * 1000) / 10;
+  const menunggu = S.manifests.filter((m) => m.status === 'Draft').length;
+  $('#kpis').innerHTML = [
+    ['Total paket', c.total + S.added.length], ['Success Delivery Rate', sdr.toLocaleString('id-ID') + '%'],
+    ['Manifest menunggu approval', menunggu], ['Antrean anomali POD', S.anomalies.length]
+  ].map(([l, v]) => '<div class="kpi"><b>' + v + '</b><span>' + l + '</span></div>').join('');
+  $('#added-table').innerHTML = S.added.length
+    ? '<table><thead><tr><th scope="col">Resi</th><th scope="col">Penerima</th><th scope="col">Kode pos</th><th scope="col">Zona</th><th scope="col">Status</th></tr></thead><tbody>'
+      + S.added.map((a) => '<tr><td>' + esc(a.resi) + '</td><td>' + esc(a.name) + '</td><td>' + esc(a.kp) + '</td><td>' + esc(a.zone || 'Zona Tidak Dikenal') + '</td><td>' + esc(a.status) + '</td></tr>').join('') + '</tbody></table>'
+    : '<p class="empty">Belum ada paket baru yang diinput pada sesi ini.</p>';
+  $('#route-svg').innerHTML = routeSvg();
+  $('#mf-table').innerHTML = '<table><thead><tr><th scope="col">Manifest</th><th scope="col">Kurir</th><th scope="col">Zona</th><th scope="col">Stop</th><th scope="col">Status</th><th scope="col">Aksi</th></tr></thead><tbody>'
+    + S.manifests.map((m) => '<tr><td>' + m.id + '</td><td>' + esc(m.kurir) + '</td><td>' + esc(m.zona) + '</td><td>' + m.stop + '</td><td><b class="' + (m.status === 'Draft' ? 'amber' : 'ok') + '">' + m.status + '</b></td><td>'
+      + (m.status === 'Draft' ? '<button type="button" class="btn btn-navy sm" data-action="approve-mf" data-id="' + m.id + '">Setujui</button>' : 'Selesai diproses') + '</td></tr>').join('') + '</tbody></table>';
+  $('#an-table').innerHTML = S.anomalies.length
+    ? '<table><thead><tr><th scope="col">Resi</th><th scope="col">Jenis</th><th scope="col">Waktu</th><th scope="col">Aksi</th></tr></thead><tbody>'
+      + S.anomalies.map((a) => '<tr><td>' + esc(a.id) + '<br><span class="muted sm">' + esc(a.kurir) + '</span></td><td>' + esc(a.jenis) + '<br><span class="muted sm">' + esc(a.detail) + '</span></td><td>' + esc(a.time) + '</td><td><div class="row gap" style="flex-wrap:wrap"><button type="button" class="btn btn-navy sm" data-action="anom-ok" data-id="' + esc(a.id) + '">Setujui (S3)</button><button type="button" class="btn btn-danger-outline sm" data-action="anom-no" data-id="' + esc(a.id) + '">Tolak</button></div></td></tr>').join('') + '</tbody></table>'
+    : '<p class="empty">Belum ada antrean. Lakukan POD dengan GPS anomali, timeout, atau akurasi rendah dari tampilan Mobile Kurir.</p>';
+  $('#log-list').innerHTML = S.log.length ? S.log.slice(0, 8).map((l) => '<li>' + esc(l) + '</li>').join('') : '<li class="muted">Belum ada transisi status pada sesi ini.</li>';
+}
+
+/* ================= Navigasi ================= */
+const render = () => {
+  $('#sim-queue').textContent = S.queue.length;
+  renderLoginConn();
+  if (S.mode === 'admin') { renderAdmin(); return; }
+  if (S.screen === 'home') renderHome();
+  else if (S.screen === 'manifest') renderManifest();
+  else if (S.screen === 'detail') renderDetail();
+  else if (S.screen === 'pod') renderPodDyn();
+  else if (S.screen === 'fail') renderFail();
+};
+function go(screen, focusHeading) {
+  S.screen = screen;
+  $$('.scr').forEach((el) => { el.hidden = el.dataset.screen !== screen; });
+  $$('.navbtn').forEach((b) => { if (b.dataset.screen === screen) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  render();
+  const sc = $('.scr:not([hidden])');
+  const body = $('.scr-body', sc);
+  if (body) body.scrollTop = 0;
+  if (focusHeading) { const h = $('h2', sc); if (h) h.focus({ preventScroll: true }); }
+}
+function ensureCurrent() {
+  const c = cur();
+  if (c.status !== 'DALAM_PENGIRIMAN' || c.verify) { const n = pending(); if (n) S.currentId = n.id; }
+}
+function openPod(id) {
+  if (id) S.currentId = id; else ensureCurrent();
+  const p = cur();
+  if (p.status !== 'DALAM_PENGIRIMAN' || p.verify) { toast('Paket ' + p.id + ' tidak bisa diselesaikan lagi pada demo ini.', 'bad'); go('detail', true); return; }
+  S.photo = null; S.signature = false;
+  clearValidation($('#pod-form'));
+  $('#pod-name').value = p.name;
+  renderPodStatic();
+  go('pod', true);
+}
+function openFail(id) {
+  if (id) S.currentId = id; else ensureCurrent();
+  const p = cur();
+  if (p.status !== 'DALAM_PENGIRIMAN' || p.verify) { toast('Paket ' + p.id + ' tidak bisa dilaporkan gagal lagi pada demo ini.', 'bad'); go('detail', true); return; }
+  S.failPhoto = false;
+  clearValidation($('#fail-form'));
+  $('#fail-note').required = false;
+  go('fail', true);
+}
+function showScreen(name, focus) {
+  if (name === 'pod') openPod(); else if (name === 'fail') openFail();
+  else { if (name === 'detail') ensureCurrent(); go(name, focus); }
+}
+function setMode(m) {
+  S.mode = m;
+  $('#mobile-stage').hidden = m !== 'mobile';
+  $('#admin-stage').hidden = m !== 'admin';
+  $('#demo-screens').hidden = m !== 'mobile';
+  $$('[data-action="mode"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+  render();
+}
+
+/* ================= Aksi data ================= */
+function applyCourier(a) {
+  const p = S.pkgs.find((x) => x.id === a.id);
+  if (a.type === 'pod') {
+    const g = GPS[a.gps];
+    if (!g.hold) {
+      p.status = 'TERKIRIM';
+      S.recent.unshift({ id: p.id, place: p.short, text: 'TERKIRIM (' + a.receiver + ')', time: hm(), ok: true });
+    } else {
+      p.verify = a.gps; p.rejected = false;
+    }
+  } else {
+    p.attempts += 1;
+    p.status = p.attempts >= 3 ? 'DIKEMBALIKAN' : 'DIJADWALKAN_ULANG';
+    S.recent.unshift({ id: p.id, place: p.short, text: p.status + ' (' + REASONS[a.reason] + ')', time: hm(), ok: false });
+  }
+}
+function applyServer(a) {
+  const p = S.pkgs.find((x) => x.id === a.id);
+  if (a.type === 'pod') {
+    const g = GPS[a.gps];
+    if (!g.hold) addLog(a.id + ' T4: S2 DALAM_PENGIRIMAN ' + ARROW + ' S3 TERKIRIM oleh KUR-09B (' + g.status + ')');
+    else {
+      S.anomalies.push({ id: a.id, kurir: 'KUR-09B', jenis: g.status, detail: g.hold, time: a.time });
+      addLog(a.id + ' ditahan di S2, ' + g.status + ', menunggu verifikasi supervisor');
+    }
+  } else {
+    addLog(a.id + ' T5: S2 ' + ARROW + ' S4 GAGAL_KIRIM oleh KUR-09B (' + REASONS[a.reason] + ')');
+    if (p.status === 'DIKEMBALIKAN') addLog(a.id + ' T7: S4 ' + ARROW + ' S6 DIKEMBALIKAN (batas 3 percobaan, RTS)');
+    else addLog(a.id + ' T6: S4 ' + ARROW + ' S5 DIJADWALKAN_ULANG (percobaan ke-' + p.attempts + ')');
+  }
+  p.queued = false;
+}
+function commit(a) {
+  applyCourier(a);
+  if (S.online) applyServer(a);
+  else { S.queue.push(a); cur().queued = true; }
+  const n = pending();
+  S.currentId = n ? n.id : S.currentId;
+}
+function syncQueue() {
+  if (!S.queue.length) return;
+  const n = S.queue.length;
+  S.queue.forEach(applyServer);
+  S.queue = [];
+  S.pkgs.forEach((p) => { p.queued = false; });
+  toast(n + ' aksi luring tersinkron ke server secara idempoten.', 'ok');
+}
+
+/* ================= Event: klik ================= */
+const HAS_INVOKER = 'commandForElement' in HTMLButtonElement.prototype;
+const actions = {
+  mode: (a) => setMode(a.dataset.mode),
+  go: (a) => showScreen(a.dataset.screen, true),
+  detail: (a) => { S.currentId = a.dataset.id; go('detail', true); },
+  'open-pod': (a) => openPod(a.dataset.id),
+  'open-fail': (a) => openFail(a.dataset.id),
+  filter: (a) => { S.filter = a.dataset.filter; renderManifest(); },
+  logout: () => { S.loggedIn = false; go('login', true); },
+  nfc: () => { S.loggedIn = true; toast('Kartu ID Armada terbaca: KUR-09B. Sesi shift 8 jam dimulai.', 'ok'); go('home', true); },
+  'open-ext': (a) => {
+    const d = a.closest('dialog');
+    if (d) d.close();
+    toast('Demo: membuka ' + a.dataset.app + ' pada aplikasi eksternal.');
+  },
+  cam: () => {
+    S.photo = hms();
+    $('#pod-photo-flag').value = 'ok';
+    $('#pod-photo-flag').closest('.grp').classList.remove('group-invalid');
+    renderPodDyn();
+    announce('Foto bukti serah terima tersimpan.');
+  },
+  'fail-cam': () => { S.failPhoto = true; renderFail(); announce('Foto kondisi lokasi terlampir.'); },
+  reset: () => resetDemo(),
+  'route-opt': () => {
+    const t0 = performance.now();
+    const before = plen(RS);
+    const after = twoOpt(nearest());
+    const ms = Math.max(1, Math.round(performance.now() - t0));
+    S.route.order = after; S.route.fallback = false;
+    const kmB = (before * KM).toLocaleString('id-ID', { maximumFractionDigits: 1 });
+    const kmA = (plen(after) * KM).toLocaleString('id-ID', { maximumFractionDigits: 1 });
+    const hemat = Math.round((1 - plen(after) / before) * 100);
+    $('#route-out').innerHTML = '<b>Urutan optimal:</b> ' + after.map((s) => esc(s.id)).join(' ' + ARROW + ' ') + '<br>Jarak awal ' + kmB + ' km, setelah Nearest Neighbour + 2-opt ' + kmA + ' km (hemat ' + hemat + '%). Waktu hitung ' + ms + ' ms (target kurang dari 15 detik untuk 80 stop).';
+    $('#route-svg').innerHTML = routeSvg();
+    addLog('Optimasi rute 8 stop selesai, hemat ' + hemat + '%');
+    renderAdmin();
+  },
+  'route-manual': () => {
+    S.route.order = RS.slice(); S.route.fallback = true;
+    $('#route-out').innerHTML = '<b>Rute manual fallback aktif.</b> Urutan stop mengikuti input staf hub karena layanan peta dianggap tidak merespons. Staf hub dapat menyusun ulang urutan secara manual.';
+    $('#route-svg').innerHTML = routeSvg();
+    toast('Layanan peta tidak merespons, rute manual fallback diaktifkan.', 'bad');
+  },
+  'approve-mf': (a) => {
+    const m = S.manifests.find((x) => x.id === a.dataset.id);
+    m.status = 'Disetujui';
+    addLog(m.id + ' T3: ' + m.stop + ' paket S1 ' + ARROW + ' S2 DALAM_PENGIRIMAN (disetujui supervisor)');
+    toast('Manifest ' + m.id + ' disetujui dan dikirim ke aplikasi kurir.', 'ok');
+    renderAdmin();
+  },
+  'anom-ok': (a) => {
+    const p = S.pkgs.find((x) => x.id === a.dataset.id);
+    S.anomalies = S.anomalies.filter((x) => x.id !== p.id);
+    p.status = 'TERKIRIM'; p.verify = null;
+    S.recent.unshift({ id: p.id, place: p.short, text: 'TERKIRIM (verifikasi manual)', time: hm(), ok: true });
+    addLog(p.id + ' T4: S2 ' + ARROW + ' S3 TERKIRIM (disetujui manual oleh supervisor)');
+    toast(p.id + ' disetujui manual, status TERKIRIM dan notifikasi dikirim.', 'ok');
+    renderAdmin();
+  },
+  'anom-no': (a) => {
+    const p = S.pkgs.find((x) => x.id === a.dataset.id);
+    S.anomalies = S.anomalies.filter((x) => x.id !== p.id);
+    p.verify = null; p.rejected = true;
+    addLog(p.id + ' bukti POD ditolak, kurir diminta mengulang');
+    toast(p.id + ' ditolak. Kurir diminta mengambil ulang bukti serah terima.', 'bad');
+    renderAdmin();
+  }
+};
+document.addEventListener('click', (e) => {
+  const info = e.target.closest('[data-info]');
+  if (info) { const i = INFO[info.dataset.info]; $('#info-title').textContent = i.title; $('#info-body').innerHTML = i.body; }
+  const mapBtn = e.target.closest('button[commandfor="dlg-map"][command="show-modal"]');
+  if (mapBtn) {
+    if (mapBtn.dataset.id) S.currentId = mapBtn.dataset.id;
+    const p = cur();
+    $('#map-body').innerHTML = mapSvg(p.addr) + '<p class="muted sm" style="margin-top:.4rem">Stop #' + pad(p.stop) + ' - ' + esc(p.addr) + ' (' + esc(p.dist) + ')</p>';
+  }
+  const scanBtn = e.target.closest('button[commandfor="dlg-scan"][command="show-modal"]');
+  if (scanBtn) { const f = $('#scan-resi'); f.value = ''; dirty.delete(f); f.classList.remove('user-invalid-fallback'); }
+  if (!HAS_INVOKER) {
+    const b = e.target.closest('button[command][commandfor]');
+    if (b) {
+      const t = document.getElementById(b.getAttribute('commandfor'));
+      const cmd = b.getAttribute('command');
+      if (t && cmd === 'show-modal') t.showModal();
+      else if (t && cmd === 'close') t.close();
+    }
+  }
+  const a = e.target.closest('[data-action]');
+  if (!a || a.disabled) return;
+  const fn = actions[a.dataset.action];
+  if (fn) fn(a, e);
+});
+
+$('#panel-toggle').addEventListener('click', (e) => {
+  const panel = $('#demo-panel');
+  const hide = !panel.hidden;
+  panel.hidden = hide;
+  $('#shell').classList.toggle('no-panel', hide);
+  e.currentTarget.setAttribute('aria-expanded', String(!hide));
+  e.currentTarget.textContent = hide ? 'Tampilkan panel demo' : 'Sembunyikan panel demo';
+});
+$$('input[name="sim-conn"]').forEach((r) => r.addEventListener('change', () => {
+  S.online = r.value === 'online';
+  if (S.online) syncQueue();
+  toast(S.online ? 'Koneksi online. Sinkronisasi otomatis aktif.' : 'Mode luring aktif. Aksi disimpan di antrean lokal.', S.online ? 'ok' : 'bad');
+  render();
+}));
+$$('input[name="sim-gps"]').forEach((r) => r.addEventListener('change', () => { S.gps = r.value; render(); }));
+$('#pw-toggle').addEventListener('click', (e) => {
+  const inp = $('#in-pin');
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  e.currentTarget.setAttribute('aria-pressed', String(show));
+  e.currentTarget.textContent = show ? 'Sembunyikan' : 'Tampilkan';
+});
+$('#mf-q').addEventListener('input', (e) => { S.query = e.target.value; renderManifest(); });
+$$('input[name="reason"]').forEach((r) => r.addEventListener('change', () => {
+  const note = $('#fail-note');
+  note.required = r.value === '5';
+  if (!note.required) { note.classList.remove('user-invalid-fallback'); note.setAttribute('aria-invalid', 'false'); linkError(note, false); }
+}));
+
+/* ================= Event: form ================= */
+const loginForm = $('#login-form');
+loginForm.addEventListener('input', () => {
+  $('#login-error').hidden = true;
+  $$('#in-id, #in-pin').forEach((el) => { el.classList.remove('cred-error'); if (el.getAttribute('aria-invalid') === 'true' && !flagged.has(el)) el.setAttribute('aria-invalid', 'false'); });
+});
+loginForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const ok = $('#in-id').value.trim().toUpperCase() === 'KUR-09B' && $('#in-pin').value === '123456';
+  if (!ok) {
+    $('#login-error').hidden = false;
+    $$('#in-id, #in-pin').forEach((el) => { el.classList.add('cred-error'); el.setAttribute('aria-invalid', 'true'); });
+    announce('Gagal masuk shift. ID Kurir atau PIN tidak sesuai.');
+    $('#in-pin').focus();
+    return;
+  }
+  S.loggedIn = true;
+  go('home', true);
+  setTimeout(() => toast('Shift dimulai. Sesi berlaku 8 jam dan GPS Hub aktif.', 'ok'), 450);
+});
+
+$('#pod-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const p = cur();
+  const g = GPS[S.gps];
+  const receiver = $('#pod-name').value.trim() + ' (' + $('#pod-form input[name="recv"]:checked').value + ')';
+  commit({ type: 'pod', id: p.id, gps: S.gps, receiver, time: hms() });
+  go('home', true);
+  let msg;
+  if (g.hold) msg = p.id + ' ditahan di DALAM_PENGIRIMAN dan menunggu verifikasi supervisor (' + g.hold + ').';
+  else msg = 'Bukti POD tersimpan. ' + p.id + ' berstatus TERKIRIM dan notifikasi SMS/WA dikirim ke penerima.';
+  if (!S.online) msg += ' Mode luring: ' + S.queue.length + ' aksi menunggu sinkronisasi.';
+  setTimeout(() => toast(msg, g.hold ? 'bad' : 'ok'), 450);
+});
+
+$('#fail-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const p = cur();
+  const reason = $('#fail-form input[name="reason"]:checked').value;
+  commit({ type: 'fail', id: p.id, reason, time: hms() });
+  go('home', true);
+  const rts = p.status === 'DIKEMBALIKAN';
+  let msg = rts ? p.id + ' mencapai batas 3 percobaan dan berstatus DIKEMBALIKAN (RTS). Staf hub diberi tahu.'
+    : p.id + ' berstatus DIJADWALKAN_ULANG (percobaan ke-' + p.attempts + ') dan notifikasi dikirim ke penerima.';
+  if (!S.online) msg += ' Mode luring: ' + S.queue.length + ' aksi menunggu sinkronisasi.';
+  setTimeout(() => toast(msg, rts ? 'bad' : 'ok'), 450);
+});
+
+const intake = $('#intake-form');
+$('#ad-resi').addEventListener('input', (e) => {
+  const v = e.target.value.trim().toUpperCase();
+  const known = S.pkgs.map((p) => p.id).concat(S.base.map((b) => b.id), S.added.map((a) => a.resi), RS.map((r) => r.id));
+  e.target.setCustomValidity(known.includes(v) ? 'Nomor resi sudah terdaftar. Duplikasi ditolak, gunakan nomor lain.' : '');
+});
+intake.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const resi = $('#ad-resi').value.trim().toUpperCase();
+  const kp = $('#ad-kp').value;
+  const zone = findZone(kp);
+  S.added.unshift({ resi, name: $('#ad-nama').value.trim(), kp, zone: zone ? zone.name : null, status: zone ? 'S1 DIKELOMPOKKAN' : 'S0 DITERIMA_DI_HUB' });
+  addLog(resi + ' T1: baru ' + ARROW + ' S0 DITERIMA_DI_HUB oleh Staf Hub');
+  if (zone) addLog(resi + ' T2: S0 ' + ARROW + ' S1 DIKELOMPOKKAN (' + zone.name + ')');
+  const res = $('#intake-result');
+  res.hidden = false;
+  res.textContent = zone
+    ? 'Paket ' + resi + ' tersimpan (S0). Zona terdeteksi otomatis: ' + zone.name + ' (' + zone.id + '). Status diperbarui ke S1 DIKELOMPOKKAN.'
+    : 'Paket ' + resi + ' tersimpan (S0). Kode pos ' + kp + ' tidak cocok dengan tabel zona, paket masuk antrean verifikasi manual (Zona Tidak Dikenal).';
+  toast(zone ? 'Paket ' + resi + ' disortir ke ' + zone.name + '.' : 'Paket ' + resi + ' masuk antrean verifikasi manual zona.', zone ? 'ok' : 'bad');
+  clearValidation(intake);
+  renderAdmin();
+  $('#ad-resi').focus();
+});
+
+/* ================= Dialog ================= */
+if (!('closedBy' in HTMLDialogElement.prototype)) {
+  const outside = (e, d) => { const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
+  $$('dialog[closedby="any"]').forEach((d) => {
+    let pressed = false;
+    d.addEventListener('pointerdown', (e) => { pressed = outside(e, d); });
+    d.addEventListener('pointerup', (e) => { if (pressed && outside(e, d)) d.close(); });
+  });
+}
+$$('dialog').forEach((d) => d.addEventListener('close', () => {
+  const v = d.returnValue;
+  d.returnValue = '';
+  if (d.id === 'dlg-scan' && v === 'ok') {
+    const id = $('#scan-resi').value.trim().toUpperCase();
+    const p = S.pkgs.find((x) => x.id === id);
+    if (p) { S.currentId = p.id; go('detail', true); }
+    else toast('Resi ' + id + ' tidak ditemukan pada manifest demo. Coba LMD-00123, LMD-00124, atau LMD-00125.', 'bad');
+  }
+  if (d.id === 'dlg-sign' && v === 'save') {
+    S.signature = !signBlank();
+    renderPodDyn();
+  }
+  flushToasts();
+}));
+
+/* ================= Kanvas tanda tangan ================= */
+const cv = $('#sign-canvas');
+const ctx = cv.getContext('2d');
+let drawing = false;
+let inked = false;
+const signBlank = () => !inked;
+const pos = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * (cv.width / r.width), (e.clientY - r.top) * (cv.height / r.height)]; };
+ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.strokeStyle = '#0d1f3c';
+cv.addEventListener('pointerdown', (e) => { drawing = true; cv.setPointerCapture(e.pointerId); const [x, y] = pos(e); ctx.beginPath(); ctx.moveTo(x, y); });
+cv.addEventListener('pointermove', (e) => { if (!drawing) return; const [x, y] = pos(e); ctx.lineTo(x, y); ctx.stroke(); inked = true; });
+['pointerup', 'pointercancel'].forEach((t) => cv.addEventListener(t, () => { drawing = false; }));
+$('#sign-clear').addEventListener('click', () => { ctx.clearRect(0, 0, cv.width, cv.height); inked = false; });
+
+/* ================= Reset dan init ================= */
+function resetDemo() {
+  Object.assign(S, initial());
+  $$('.toast').forEach((t) => t.remove());
+  pendingToasts.length = 0;
+  clearValidation(loginForm);
+  $('#login-error').hidden = true;
+  $('#mf-q').value = '';
+  $('#intake-result').hidden = true;
+  $('#route-out').textContent = 'Belum dihitung. Garis putus-putus menunjukkan urutan input awal.';
+  ctx.clearRect(0, 0, cv.width, cv.height); inked = false;
+  $$('input[name="sim-conn"]')[0].checked = true;
+  $$('input[name="sim-gps"]')[0].checked = true;
+  $('#pod-photo-flag').value = '';
+  setMode('mobile');
+  go('login', true);
+  toast('Demo dikembalikan ke kondisi awal.');
+}
+setMode('mobile');
+go('login', false);
+if (window.matchMedia('(max-width: 860px)').matches) $('#panel-toggle').click();
+/* Tautan langsung ke layar tertentu: prototype_lmd_router.html#pod, #admin, dan seterusnya */
+{
+  const h = location.hash.slice(1);
+  if (h === 'admin') setMode('admin');
+  else if (['home', 'manifest', 'detail', 'pod', 'fail', 'profile'].includes(h)) { S.loggedIn = true; showScreen(h, false); }
+}
+setInterval(() => { if (S.mode === 'mobile' && S.screen === 'home') renderHome(); }, 30000);
+})();
+</script>
+</body>
+</html>
