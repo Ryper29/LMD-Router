@@ -94,6 +94,7 @@ button, input, select, textarea { font: inherit; font-size: max(1rem, 1em); colo
 [tabindex="-1"]:focus { outline: none; }
 .btn:hover:not(:disabled) { filter: brightness(1.08); }
 .topbar .btn-ghost { border-color: #475569; background: transparent; color: #fff; }
+.ico { display: block; flex: none; pointer-events: none; }
 .icon-btn {
   display: inline-flex; align-items: center; justify-content: center;
   width: 44px; height: 44px; border-radius: 50%; border: 2px solid #cbd5e1; background: #fff;
@@ -225,8 +226,9 @@ fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }
 }
 textarea.input { min-height: 88px; resize: vertical; }
 .pw { position: relative; }
-.pw .input { padding-inline-end: 6.2rem; }
-.pw button { position: absolute; inset-block: 4px; inset-inline-end: 4px; min-width: 5.4rem; border: 0; border-radius: 8px; background: #eef2f7; font-weight: 700; cursor: pointer; }
+.pw .input { padding-inline-end: 3.2rem; }
+.pw button { position: absolute; inset-block: 3px; inset-inline-end: 3px; width: 42px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer; }
+.pw button:hover { background: #f1f5f9; color: var(--navy); }
 .err { display: none; color: var(--red); font-size: .875rem; font-weight: 600; }
 :is(input, select, textarea):is(:user-invalid, .user-invalid-fallback) { border-color: var(--red); background: #fef2f2; }
 :is(input, select, textarea):is(:user-invalid, .user-invalid-fallback) + .err { display: block; }
@@ -335,6 +337,22 @@ th { font-weight: 700; color: var(--muted); font-size: .875rem; }
 </style>
 </head>
 <body>
+<svg hidden aria-hidden="true">
+  <symbol id="ico-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+    <circle cx="12" cy="12" r="3"/>
+  </symbol>
+  <symbol id="ico-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10.7 5.1A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a16.8 16.8 0 0 1-3.1 4.1"/>
+    <path d="M6.6 6.6A16.2 16.2 0 0 0 2 12s3.5 7 10 7a10.4 10.4 0 0 0 5.4-1.6"/>
+    <path d="M14.1 14.1a3 3 0 0 1-4.2-4.2"/>
+    <path d="m2 2 20 20"/>
+  </symbol>
+  <symbol id="ico-cam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z"/>
+    <circle cx="12" cy="13" r="3"/>
+  </symbol>
+</svg>
 <noscript><p style="padding:1rem">Prototipe ini membutuhkan JavaScript aktif.</p></noscript>
 
 <header class="topbar">
@@ -342,11 +360,11 @@ th { font-weight: 700; color: var(--muted); font-size: .875rem; }
     <h1>Prototipe LMD-Router v1.1</h1>
     <p>Kelompok 9B, Kelas B. Demo interaktif Mobile Kurir (CMP-02) dan Web Admin/Hub (CMP-01)</p>
   </div>
-  <button type="button" id="panel-toggle" class="btn btn-ghost sm" aria-expanded="true" aria-controls="demo-panel">Sembunyikan panel demo</button>
+  <button type="button" id="panel-toggle" class="btn btn-ghost sm icon-label" aria-expanded="false" aria-controls="demo-panel" aria-label="Buka panel demo" title="Buka panel demo"><svg class="ico" width="18" height="18" aria-hidden="true"><use href="#ico-eye-off"></use></svg><span>Panel demo</span></button>
 </header>
 
-<div class="shell" id="shell">
-  <aside class="demo" id="demo-panel" aria-label="Panel demo">
+<div class="shell no-panel" id="shell">
+  <aside class="demo" id="demo-panel" aria-label="Panel demo" hidden>
     <section>
       <h2>Tampilan</h2>
       <div class="seg" role="group" aria-label="Pilih tampilan">
@@ -420,7 +438,7 @@ th { font-weight: 700; color: var(--muted); font-size: .875rem; }
               <span id="in-pin-hint" class="hint">Minimal 6 digit angka. PIN demo: 123456</span>
               <div class="pw">
                 <input class="input" id="in-pin" name="pin" type="password" required minlength="6" maxlength="6" pattern="[0-9]{6}" value="123456" inputmode="numeric" autocomplete="current-password" enterkeyhint="done" aria-describedby="in-pin-hint" data-error="in-pin-err">
-                <button type="button" id="pw-toggle" aria-pressed="false" aria-controls="in-pin">Tampilkan</button>
+                <button type="button" id="pw-toggle" aria-pressed="false" aria-controls="in-pin" aria-label="Tampilkan PIN" title="Tampilkan PIN"><svg class="ico" width="20" height="20" aria-hidden="true"><use href="#ico-eye-off"></use></svg></button>
               </div>
               <div class="err" id="in-pin-err">PIN tidak valid. Masukkan tepat 6 digit angka.</div>
             </div>
@@ -1364,8 +1382,12 @@ $('#panel-toggle').addEventListener('click', (e) => {
   const hide = !panel.hidden;
   panel.hidden = hide;
   $('#shell').classList.toggle('no-panel', hide);
-  e.currentTarget.setAttribute('aria-expanded', String(!hide));
-  e.currentTarget.textContent = hide ? 'Tampilkan panel demo' : 'Sembunyikan panel demo';
+  const btn = e.currentTarget;
+  btn.setAttribute('aria-expanded', String(!hide));
+  const label = hide ? 'Buka panel demo' : 'Tutup panel demo';
+  btn.setAttribute('aria-label', label);
+  btn.title = label;
+  btn.querySelector('use').setAttribute('href', hide ? '#ico-eye-off' : '#ico-eye-open');
 });
 $$('input[name="sim-conn"]').forEach((r) => r.addEventListener('change', () => {
   S.online = r.value === 'online';
@@ -1374,12 +1396,18 @@ $$('input[name="sim-conn"]').forEach((r) => r.addEventListener('change', () => {
   render();
 }));
 $$('input[name="sim-gps"]').forEach((r) => r.addEventListener('change', () => { S.gps = r.value; render(); }));
-$('#pw-toggle').addEventListener('click', (e) => {
+const syncPwToggle = (show) => {
   const inp = $('#in-pin');
-  const show = inp.type === 'password';
+  const btn = $('#pw-toggle');
   inp.type = show ? 'text' : 'password';
-  e.currentTarget.setAttribute('aria-pressed', String(show));
-  e.currentTarget.textContent = show ? 'Sembunyikan' : 'Tampilkan';
+  btn.setAttribute('aria-pressed', String(show));
+  const label = show ? 'Sembunyikan PIN' : 'Tampilkan PIN';
+  btn.setAttribute('aria-label', label);
+  btn.title = label;
+  btn.querySelector('use').setAttribute('href', show ? '#ico-eye-open' : '#ico-eye-off');
+};
+$('#pw-toggle').addEventListener('click', () => {
+  syncPwToggle($('#in-pin').type === 'password');
 });
 $('#mf-q').addEventListener('input', (e) => { S.query = e.target.value; renderManifest(); });
 $$('input[name="reason"]').forEach((r) => r.addEventListener('change', () => {
@@ -1505,6 +1533,7 @@ function resetDemo() {
   $$('.toast').forEach((t) => t.remove());
   pendingToasts.length = 0;
   clearValidation(loginForm);
+  syncPwToggle(false);
   $('#login-error').hidden = true;
   $('#mf-q').value = '';
   $('#intake-result').hidden = true;
@@ -1519,8 +1548,7 @@ function resetDemo() {
 }
 setMode('mobile');
 go('login', false);
-if (window.matchMedia('(max-width: 860px)').matches) $('#panel-toggle').click();
-/* Tautan langsung ke layar tertentu: prototype_lmd_router.html#pod, #admin, dan seterusnya */
+/* Tautan langsung ke layar tertentu: index.html#pod, #admin, dan seterusnya */
 {
   const h = location.hash.slice(1);
   if (h === 'admin') setMode('admin');
